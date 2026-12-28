@@ -125,7 +125,7 @@ function histView(){var c=el('div','card');c.appendChild(el('h2',null,'Historiqu
   var box=el('div'),bar=el('div');c.appendChild(bar);c.appendChild(box);
   function draw(){box.textContent='';bar.textContent='';
    if(SEL.length){bar.appendChild(btn('↩ Annuler la sélection ('+SEL.length+')','gold',function(){if(!confirm('Annuler ces '+SEL.length+' mouvement(s) ? Le lieu, l’état et le stock reviennent comme avant. La trace reste dans le Sheet.'))return;
-     api({a:'defaire',ns:SEL.join(',')}).then(function(r){if(r.ok){flash('✔ '+r.n+' annulé(s)',true);SEL=[];home()}else flash(r.msg||'Erreur',false)}).catch(function(){flash('Pas de réseau',false)})}));
+     var all=SEL.slice(),tot=0,b=this;b.textContent='…';(function nx(){if(!all.length){flash('✔ '+tot+' annulé(s)',true);SEL=[];home();return}var ch=all.splice(0,15);b.textContent='… reste '+(all.length+ch.length);api({a:'defaire',ns:ch.join(',')}).then(function(r){if(r.ok){tot+=r.n;nx()}else flash(r.msg||'Erreur',false)}).catch(function(){flash('Interrompu : rouvre l’onglet pour voir ce qui reste',false);home()})})()}));
     bar.appendChild(btn('Tout désélectionner','sec',function(){SEL=[];draw()}))}
    x.items.forEach(function(o,i){var on=SEL.indexOf(o.n)>=0,r=el('div','item');r.style.cssText='cursor:pointer;'+(on?'background:#fbe3e3':'');
     var dt=new Date(o.d),h=isNaN(dt)?'':dt.toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
