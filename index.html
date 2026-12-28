@@ -34,7 +34,7 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 .x{width:auto;margin:0;padding:6px 12px;background:#fff;color:#8B0A0F;border:1px solid #8B0A0F;font-size:15px}
 #bar{position:fixed;top:0;left:0;height:3px;width:0;background:#E8B65A;z-index:60;opacity:0}#bar.on{width:75%;opacity:1;transition:width 1.5s ease-out}
 </style></head><body><div id="bar"></div>
-<header><span>Inventaire VV</span><small id="who"></small></header>
+<header><span style="cursor:pointer" onclick="if(confirm('Changer d’utilisateur ? Tu reviendras à la page de connexion.')){localStorage.removeItem('vvcode');localStorage.removeItem('vvmail');location.reload()}">Inventaire VV ⟲</span><small id="who"></small></header>
 <div id="cam"><video id="v" playsinline muted></video><div class="viser"></div>
 <div class="off" id="off"><div>Touche pour activer le scanner</div><button id="go" style="width:auto;padding:14px 24px">Activer la caméra</button></div></div>
 <div id="tabs"></div><div id="panel"></div><div id="flash"></div>
