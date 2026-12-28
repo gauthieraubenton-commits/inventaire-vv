@@ -57,7 +57,7 @@ function flash(txt,ok){var f=$('flash');clearTimeout(window.ft);f.textContent=tx
 
 /* ---------- connexion ---------- */
 function login(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',null,'Accès équipe'));
- var ml=el('input');ml.type='email';ml.placeholder='Ton adresse mail';ml.value=MAIL;ml.autocomplete='email';c.appendChild(ml);var i=el('input');i.type='password';i.placeholder='Code personnel';i.value=CODE;c.appendChild(i);var m=el('div','err');
+ var ml=el('input');ml.type='email';ml.placeholder='Ton adresse mail';ml.value=MAIL;ml.autocomplete='email';c.appendChild(ml);var i=el('input');i.type='password';i.placeholder='Code personnel';i.value=CODE;var w=el('div');w.style.position='relative';w.appendChild(i);i.style.paddingRight='48px';var ey=el('span',null,'👁');ey.style.cssText='position:absolute;right:14px;top:calc(50% + 4px);transform:translateY(-50%);cursor:pointer;font-size:20px;user-select:none';ey.onclick=function(){i.type=i.type==='password'?'text':'password';ey.textContent=i.type==='password'?'👁':'🙈'};w.appendChild(ey);c.appendChild(w);var m=el('div','err');
  c.appendChild(btn('Entrer',null,function(){CODE=i.value;MAIL=ml.value.trim();m.textContent='…';api({a:'login'}).then(function(r){if(r.ok){ME=r;localStorage.setItem('vvcode',CODE);localStorage.setItem('vvmail',MAIL);start()}else m.textContent='Mail ou code incorrect, ou trop d’essais.'}).catch(function(){m.textContent='Pas de réseau.'})}));
  c.appendChild(m);P.appendChild(c)}
 function start(){$('who').textContent=ME.nom+' · '+(ME.role||(ME.gestionnaire?'gestion':'lecture'));
