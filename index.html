@@ -30,7 +30,7 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 .kit{border:2px solid #176b2c}
 #flash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font-size:30px;font-weight:700;z-index:50;background:#1a8f3aee}
 #flash.bad{background:#b00c}
-#tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 4px;font-size:15px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
+#tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 2px;font-size:13px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
 .x{width:auto;margin:0;padding:6px 12px;background:#fff;color:#8B0A0F;border:1px solid #8B0A0F;font-size:15px}
 </style></head><body>
 <header><span>Inventaire VV</span><small id="who"></small></header>
@@ -100,8 +100,9 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Enregistrer : déposé au lavage',null,function(){api({a:'etat',r:CUR['Référence'],e:'En laverie / pressing',w:i.value,t:r.value}).then(function(x){if(x.ok){flash('✔ Au lavage',true);CUR=null;home()}else flash(x.msg||'Erreur',false)})}));
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Emplacement']].forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;home()};t.appendChild(b)})}
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Emplacement'],['hist','🕘 Historique']].forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;home()};t.appendChild(b)})}
 function batchView(){
+ if(MODE==='hist'){histView();return}
  if(!ME||!ME.gestionnaire){P.appendChild(el('p','hint','Réservé aux gestionnaires.'));return}
  if(!BATCH){var c=el('div','card');
   if(MODE==='lavage'){c.appendChild(el('h2',null,'Déposer au lavage'));var d=el('div','chips');LAV.forEach(function(l){d.appendChild(btn(l,null,function(){BATCH={m:'lavage',l:l,items:[]};home()}))});c.appendChild(d);
@@ -118,6 +119,21 @@ function batchView(){
  var ok=btn('✔ Valider ('+BATCH.items.length+')','gold',function(){if(!BATCH.items.length)return;ok.textContent='…';api({a:'lot',m:BATCH.m,l:BATCH.l,t:BATCH.t||'',rs:BATCH.items.map(function(x){return x.ref}).join(',')}).then(function(x){if(x.ok){flash('✔ '+x.n+' objet(s) enregistré(s)',true);BATCH=null;home()}else{flash(x.msg||'Erreur',false);ok.textContent='✔ Valider ('+BATCH.items.length+')'}}).catch(function(){flash('Pas de réseau',false);ok.textContent='✔ Valider ('+BATCH.items.length+')'})});
  c.appendChild(ok);c.appendChild(btn('Changer / annuler','sec',function(){BATCH=null;home()}));P.appendChild(c)}
 
+var SEL=[];
+function histView(){var c=el('div','card');c.appendChild(el('h2',null,'Historique'));c.appendChild(el('p','hint','Touche une ligne : elle et tout ce qui est plus récent sont sélectionnés. Les fiches ne sont jamais modifiées, seuls les déplacements, états et stocks reviennent en arrière.'));var m=el('p','hint','Chargement…');c.appendChild(m);P.appendChild(c);
+ api({a:'hist'}).then(function(x){m.remove();if(!x.ok){c.appendChild(el('p','hint',x.msg||'Indisponible.'));return}
+  var box=el('div'),bar=el('div');c.appendChild(bar);c.appendChild(box);
+  function draw(){box.textContent='';bar.textContent='';
+   if(SEL.length){bar.appendChild(btn('↩ Annuler la sélection ('+SEL.length+')','gold',function(){if(!confirm('Annuler ces '+SEL.length+' mouvement(s) ? Le lieu, l’état et le stock reviennent comme avant. La trace reste dans le Sheet.'))return;
+     api({a:'defaire',ns:SEL.join(',')}).then(function(r){if(r.ok){flash('✔ '+r.n+' annulé(s)',true);SEL=[];home()}else flash(r.msg||'Erreur',false)}).catch(function(){flash('Pas de réseau',false)})}));
+    bar.appendChild(btn('Tout désélectionner','sec',function(){SEL=[];draw()}))}
+   x.items.forEach(function(o,i){var on=SEL.indexOf(o.n)>=0,r=el('div','item');r.style.cssText='cursor:pointer;'+(on?'background:#fbe3e3':'');
+    var dt=new Date(o.d),h=isNaN(dt)?'':dt.toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    r.appendChild(el('span',null,(on?'☑ ':'☐ ')+h+' · '+(o.nom||o.ref)+' · '+o.txt+(o.qte?' ×'+o.qte:'')));
+    r.onclick=function(){var low=x.items.slice(0,i+1).map(function(y){return y.n});
+     if(on&&SEL.length===low.length)SEL=low.slice(0,-1);else SEL=low;draw()};box.appendChild(r)});
+   if(!x.items.length)box.appendChild(el('p','hint','Aucun mouvement.'))}
+  draw()}).catch(function(){m.textContent='Pas de réseau.'})}
 function vueList(v){var c=el('div','card');c.appendChild(el('h2',null,v==='away'?'Actuellement au lavage':'Où est le matériel'));var m=el('p','hint','Chargement…');c.appendChild(m);P.appendChild(c);
  api({a:'vue',v:v}).then(function(x){m.remove();if(!x.ok){c.appendChild(el('p','hint','Indisponible.'));return}
   if(v==='away'){if(!x.items.length)c.appendChild(el('p','hint','Rien en ce moment.'));x.items.forEach(function(o){var r=el('div','item');r.appendChild(el('span',null,o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,(o.lieu||'')+(o.retour?' · retour '+o.retour:'')));c.appendChild(r)})}
@@ -125,6 +141,7 @@ function vueList(v){var c=el('div','card');c.appendChild(el('h2',null,v==='away'
 /* ---------- scan ---------- */
 function onCode(txt){var m=String(txt).match(/[?&]ref=([A-Za-z0-9-]+)/);if(!m)return;var ref=m[1].toUpperCase(),n=Date.now();
  if(busy||(ref===last&&n-lastT<2500))return;last=ref;lastT=n;flash('✔ '+ref,true);
+ if(MODE==='hist')return;
  if(MODE!=='fiche'&&!KIT){if(BATCH&&BATCH.l&&ME&&ME.gestionnaire){if(!BATCH.items.some(function(x){return x.ref===ref})){var it={ref:ref,nom:''};BATCH.items.push(it);home();api({a:'fiche',r:ref}).then(function(x){if(x.ok&&x.fiche){it.nom=x.fiche['Désignation'];if(BATCH&&MODE!=='fiche')home()}else{flash('Objet inconnu : '+ref,false);BATCH.items=BATCH.items.filter(function(y){return y!==it});home()}}).catch(function(){})}}else{flash('Choisis d’abord une option',false)}return}
  if(KIT&&ref!==KIT.ref&&ME&&ME.gestionnaire){busy=true;
   api({a:'prendre',r:ref}).then(function(x){busy=false;if(x.ok){KIT=x.kit;if(!x.dup){lastAdd={ref:ref,nom:x.nom};flash('✔ '+x.nom,true)}home()}else flash('✖ '+(x.msg||'Erreur'),false)}).catch(function(){busy=false;flash('Pas de réseau',false)})}
