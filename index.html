@@ -45,7 +45,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function btn(txt,cls,fn){var b=el('button',cls,txt);b.onclick=fn;return b}
 function kv(k,v){var r=el('div','kv');r.appendChild(el('b',null,k));r.appendChild(el('span',null,v));return r}
 function api(p){var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');
- return fetch(API+'?'+q+'&c='+encodeURIComponent(CODE)).then(function(r){return r.json()})}
+ return fetch(API+'?'+q+'&k='+encodeURIComponent(CODE)).then(function(r){return r.json()})}
 function beep(ok){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1000:300;g.gain.value=.4;o.connect(g);g.connect(actx.destination);o.start();setTimeout(function(){o.stop()},ok?140:350)}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(ok?80:[60,60,60])}catch(e){}}
 function flash(txt,ok){var f=$('flash');f.textContent=txt;f.className=ok?'':'bad';f.style.display='flex';beep(ok);setTimeout(function(){f.style.display='none'},ok?650:1300)}
