@@ -135,9 +135,10 @@ var INVQ='',INV=null,PM='fiche';
 function invUrl(r){return API+'?ref='+encodeURIComponent(r)}
 function invPhoto(u){u=String(u||'');var m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(/drive\.google\.com/.test(u)&&m)return'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w500';return/^https?:/.test(u)?u:''}
 function invView(){var c=el('div','card');c.appendChild(el('h2',null,'Matériel rangé'));
- var q=el('input');q.type='search';q.placeholder='Rechercher (nom, référence, lieu…)';q.value=INVQ;c.appendChild(q);var box=el('div');c.appendChild(box);P.appendChild(c);
+ var q=el('input');q.type='search';q.placeholder='Rechercher (nom, référence, lieu…)';q.value=INVQ;c.appendChild(q);var cb=el('div','chips');c.appendChild(cb);var box=el('div');c.appendChild(box);P.appendChild(c);
  function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
- function draw(){box.textContent='';var t=norm(INVQ).split(/\s+/).filter(Boolean),L=INV.filter(function(o){var h=norm([o.r,o.n,o.c,o.l,o.e,o.t].join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
+ function chipsMake(){if(cb.firstChild)return;var F={};INV.forEach(function(o){String(o.g||'').split(',').forEach(function(w){w=w.trim();if(w)F[w]=(F[w]||0)+1})});Object.keys(F).sort(function(a,b){return F[b]-F[a]}).slice(0,16).forEach(function(w){var b=el('button','sec',w);b.style.cssText='padding:4px 10px;font-size:13px;margin:2px';b.onclick=function(){var v=q.value.trim();q.value=v.indexOf(w)>=0?v.replace(w,'').replace(/\s+/g,' ').trim():(v?v+' ':'')+w;INVQ=q.value;draw()};cb.appendChild(b)})}
+ function draw(){chipsMake();box.textContent='';var t=norm(INVQ).split(/\s+/).filter(Boolean),L=INV.filter(function(o){var h=norm([o.r,o.n,o.c,o.l,o.e,o.t,o.g,o.u].join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
   if(!L.length){box.appendChild(el('p','hint','Aucun résultat.'));return}
   var T={};L.forEach(function(o){var l=o.l||'Lieu inconnu',i=l.indexOf(' - '),a=i<0?l:l.slice(0,i),b=i<0?'':l.slice(i+3),f=o.c||'Divers';((T[a]=T[a]||{})[b]=T[a][b]||{});((T[a][b][f]=T[a][b][f]||[])).push(o)});
   var open=t.length>0;
@@ -147,7 +148,7 @@ function invView(){var c=el('div','card');c.appendChild(el('h2',null,'Matériel 
     Object.keys(T[a][b]).sort().forEach(function(f){var h=el('div','hint',f);h.style.margin='6px 0 2px 10px';d2.appendChild(h);
      T[a][b][f].forEach(function(o){var r=el('div','item');r.style.cssText='cursor:pointer;flex-wrap:wrap;margin-left:14px';r.appendChild(el('span',null,o.n+' · '+o.r+(o.e&&o.e!=='Bon'?' · '+o.e:'')));var z=el('div');z.style.cssText='width:100%;display:none;text-align:center';r.appendChild(z);
       r.onclick=function(){if(z.style.display==='none'){z.style.display='block';if(!z.firstChild){var ph=invPhoto(o.ph);if(ph){var im=el('img');im.loading='lazy';im.src=ph;im.style.cssText='max-width:70%;max-height:220px;border-radius:8px;margin:6px auto;display:block';z.appendChild(im)}else z.appendChild(el('p','hint','Pas encore de photo.'));
-        var qd=el('div');qd.style.cssText='width:150px;margin:6px auto;background:#fff;padding:4px';try{var qr=qrcode(0,'L');qr.addData(invUrl(o.r));qr.make();qd.innerHTML=qr.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){qd.textContent=o.r}z.appendChild(qd);z.appendChild(el('div','ref',o.r+(o.q?' · quantité '+o.q:'')+(o.t?' · '+o.t:'')));z.appendChild(btn(KIT?'▶ Ajouter à la boîte':(BATCH&&BATCH.l?'▶ Ajouter au lot':'▶ Ouvrir la fiche'),'gold',function(ev){ev.stopPropagation();MODE=PM;last='';busy=false;onCode(invUrl(o.r))}))}}else z.style.display='none'};
+        var qd=el('div');qd.style.cssText='width:150px;margin:6px auto;background:#fff;padding:4px';try{var qr=qrcode(0,'L');qr.addData(invUrl(o.r));qr.make();qd.innerHTML=qr.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){qd.textContent=o.r}z.appendChild(qd);z.appendChild(el('div','ref',o.r+(o.q?' · quantité '+o.q:'')+(o.t?' · '+o.t:'')));if(o.g)z.appendChild(el('div','hint',o.g));z.appendChild(btn(KIT?'▶ Ajouter à la boîte':(BATCH&&BATCH.l?'▶ Ajouter au lot':'▶ Ouvrir la fiche'),'gold',function(ev){ev.stopPropagation();MODE=PM;last='';busy=false;onCode(invUrl(o.r))}))}}else z.style.display='none'};
       d2.appendChild(r)})})});
    box.appendChild(d)})}
  q.oninput=function(){INVQ=q.value;draw()};
