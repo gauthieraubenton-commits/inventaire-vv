@@ -30,17 +30,17 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 .kit{border:2px solid #176b2c}
 #flash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font-size:30px;font-weight:700;z-index:50;background:#1a8f3aee}
 #flash.bad{background:#b00c}
-#tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 2px;font-size:13px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
+#tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 1px;font-size:12px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
 .x{width:auto;margin:0;padding:6px 12px;background:#fff;color:#8B0A0F;border:1px solid #8B0A0F;font-size:15px}
 </style></head><body>
 <header><span>Inventaire VV</span><small id="who"></small></header>
 <div id="cam"><video id="v" playsinline muted></video><div class="viser"></div>
 <div class="off" id="off"><div>Touche pour activer le scanner</div><button id="go" style="width:auto;padding:14px 24px">Activer la caméra</button></div></div>
 <div id="tabs"></div><div id="panel"></div><div id="flash"></div>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbwCIyI32D5AexDZPDFiNLVVP3o4kniizJ6qGyYYB62dISZieowuBQx79RtFoSMp5mXABw/exec';
-var LIEUX=['Grange','Pièce costumes (rez-de-chaussée)','Pièce sombre (étage, près du bureau)','Cuisine / maison','Ardennes - atelier','Normandie','Camion'];
+var LIEUX=['Ardennes Dépôt - Atelier','Ardennes Dépôt - Stockage RDC : costumes','Ardennes Dépôt - Stockage RDC : matériel électrique','Ardennes Dépôt - Stockage atelier étage 1','Ardennes Dépôt - Pièce à costumes étage 1 (maison)','Véhicule Boxer','Normandie Dépôt','Chez un comédien'];
 var MODE='fiche',BATCH=null,LAV=['Teinturier','Pressing','Lavage perso'];
 var CODE=localStorage.getItem('vvcode')||'',ME=null,KIT=null,CUR=null,last='',lastT=0,busy=false,actx=null,lastAdd=null;
 var $=function(i){return document.getElementById(i)},P=$('panel');
@@ -89,7 +89,7 @@ function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Dés
  P.appendChild(a)}
 function chips(fn){var d=el('div','chips');LIEUX.forEach(function(l){d.appendChild(btn(l,null,function(){fn(l)}))});return d}
 function rangement(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',null,'Ranger « '+KIT.nom+' »'));c.appendChild(el('p','hint','Choisis l’endroit où elle reste toute l’année :'));
- c.appendChild(chips(function(l){fin(l)}));var i=el('input');i.placeholder='Autre endroit…';c.appendChild(i);
+ c.appendChild(chips(function(l){fin(l)}));var i=el('input');i.placeholder='Autre endroit… (ex. Chez Olivier)';c.appendChild(i);
  c.appendChild(btn('Valider cet endroit',null,function(){if(i.value.trim())fin(i.value.trim())}));c.appendChild(btn('Retour','sec',home));P.appendChild(c)}
 function fin(l){api({a:'terminer',l:l}).then(function(x){if(x.ok){flash('✔ Rangé : '+l,true);KIT=null;lastAdd=null;CUR=null;home()}else flash(x.msg||'Erreur',false)})}
 function rangerObjet(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',null,'Ranger « '+CUR['Désignation']+' »'));
@@ -100,16 +100,17 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Enregistrer : déposé au lavage',null,function(){api({a:'etat',r:CUR['Référence'],e:'En laverie / pressing',w:i.value,t:r.value}).then(function(x){if(x.ok){flash('✔ Au lavage',true);CUR=null;home()}else flash(x.msg||'Erreur',false)})}));
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Emplacement'],['hist','🕘 Historique']].filter(function(x){return x[0]!=='hist'||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;home()};t.appendChild(b)})}
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['hist','🕘 Historique']].filter(function(x){return x[0]!=='hist'||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;INV=null;home()};t.appendChild(b)})}
 function batchView(){
  if(MODE==='hist'){histView();return}
+ if(MODE==='inv'){invView();return}
  if(!ME||!ME.gestionnaire){P.appendChild(el('p','hint','Réservé aux gestionnaires.'));return}
  if(!BATCH){var c=el('div','card');
   if(MODE==='lavage'){c.appendChild(el('h2',null,'Déposer au lavage'));var d=el('div','chips');LAV.forEach(function(l){d.appendChild(btn(l,null,function(){BATCH={m:'lavage',l:l,items:[]};home()}))});c.appendChild(d);
    c.appendChild(el('p','hint','Puis scanne tous les costumes à déposer, d’un coup.'));
    c.appendChild(el('h2',null,'Retour de lavage'));c.appendChild(el('p','hint','Ranger dans :'));c.appendChild(chips(function(l){BATCH={m:'retour',l:l,items:[]};home()}))}
   else{c.appendChild(el('h2',null,'Déplacer du matériel'));c.appendChild(el('p','hint','Tout ce que tu vas scanner part vers :'));c.appendChild(chips(function(l){BATCH={m:'lieu',l:l,items:[]};home()}));
-   var i=el('input');i.placeholder='Autre endroit…';c.appendChild(i);c.appendChild(btn('Valider cet endroit',null,function(){if(i.value.trim()){BATCH={m:'lieu',l:i.value.trim(),items:[]};home()}}))}
+   var i=el('input');i.placeholder='Autre endroit… (ex. Chez Olivier)';c.appendChild(i);c.appendChild(btn('Valider cet endroit',null,function(){if(i.value.trim()){BATCH={m:'lieu',l:i.value.trim(),items:[]};home()}}))}
   P.appendChild(c);vueList(MODE==='lavage'?'away':'lieux');return}
  var c=el('div','card kit'),T={lavage:'🧺 Dépôt : ',retour:'↩ Retour du lavage → ',lieu:'📍 Vers : '}[BATCH.m]+BATCH.l;
  c.appendChild(el('h2',null,T));c.appendChild(el('div','ref',BATCH.items.length+' objet(s) scanné(s)'));
@@ -119,6 +120,27 @@ function batchView(){
  var ok=btn('✔ Valider ('+BATCH.items.length+')','gold',function(){if(!BATCH.items.length)return;ok.textContent='…';api({a:'lot',m:BATCH.m,l:BATCH.l,t:BATCH.t||'',rs:BATCH.items.map(function(x){return x.ref}).join(',')}).then(function(x){if(x.ok){flash('✔ '+x.n+' objet(s) enregistré(s)',true);BATCH=null;home()}else{flash(x.msg||'Erreur',false);ok.textContent='✔ Valider ('+BATCH.items.length+')'}}).catch(function(){flash('Pas de réseau',false);ok.textContent='✔ Valider ('+BATCH.items.length+')'})});
  c.appendChild(ok);c.appendChild(btn('Changer / annuler','sec',function(){BATCH=null;home()}));P.appendChild(c)}
 
+var INVQ='',INV=null;
+function invUrl(r){return API+'?ref='+encodeURIComponent(r)}
+function invPhoto(u){u=String(u||'');var m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(/drive\.google\.com/.test(u)&&m)return'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w500';return/^https?:/.test(u)?u:''}
+function invView(){var c=el('div','card');c.appendChild(el('h2',null,'Matériel rangé'));
+ var q=el('input');q.type='search';q.placeholder='Rechercher (nom, référence, lieu…)';q.value=INVQ;c.appendChild(q);var box=el('div');c.appendChild(box);P.appendChild(c);
+ function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+ function draw(){box.textContent='';var t=norm(INVQ).split(/\s+/).filter(Boolean),L=INV.filter(function(o){var h=norm([o.r,o.n,o.c,o.l,o.e,o.t].join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
+  if(!L.length){box.appendChild(el('p','hint','Aucun résultat.'));return}
+  var T={};L.forEach(function(o){var l=o.l||'Lieu inconnu',i=l.indexOf(' - '),a=i<0?l:l.slice(0,i),b=i<0?'':l.slice(i+3),f=o.c||'Divers';((T[a]=T[a]||{})[b]=T[a][b]||{});((T[a][b][f]=T[a][b][f]||[])).push(o)});
+  var open=t.length>0;
+  Object.keys(T).sort().forEach(function(a){var n=0;Object.keys(T[a]).forEach(function(b){Object.keys(T[a][b]).forEach(function(f){n+=T[a][b][f].length})});
+   var d=el('details');d.open=open;d.appendChild(el('summary',null,a+' ('+n+')'));
+   Object.keys(T[a]).sort().forEach(function(b){var d2=d;if(b){d2=el('details');d2.style.marginLeft='10px';d2.open=open;var m=0;Object.keys(T[a][b]).forEach(function(f){m+=T[a][b][f].length});d2.appendChild(el('summary',null,b+' ('+m+')'));d.appendChild(d2)}
+    Object.keys(T[a][b]).sort().forEach(function(f){var h=el('div','hint',f);h.style.margin='6px 0 2px 10px';d2.appendChild(h);
+     T[a][b][f].forEach(function(o){var r=el('div','item');r.style.cssText='cursor:pointer;flex-wrap:wrap;margin-left:14px';r.appendChild(el('span',null,o.n+' · '+o.r+(o.e&&o.e!=='Bon'?' · '+o.e:'')));var z=el('div');z.style.cssText='width:100%;display:none;text-align:center';r.appendChild(z);
+      r.onclick=function(){if(z.style.display==='none'){z.style.display='block';if(!z.firstChild){var ph=invPhoto(o.ph);if(ph){var im=el('img');im.loading='lazy';im.src=ph;im.style.cssText='max-width:70%;max-height:220px;border-radius:8px;margin:6px auto;display:block';z.appendChild(im)}else z.appendChild(el('p','hint','Pas encore de photo.'));
+        var qd=el('div');qd.style.cssText='width:150px;margin:6px auto;background:#fff;padding:4px';try{var qr=qrcode(0,'L');qr.addData(invUrl(o.r));qr.make();qd.innerHTML=qr.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){qd.textContent=o.r}z.appendChild(qd);z.appendChild(el('div','ref',o.r+(o.q?' · quantité '+o.q:'')+(o.t?' · '+o.t:'')))}}else z.style.display='none'};
+      d2.appendChild(r)})})});
+   box.appendChild(d)})}
+ q.oninput=function(){INVQ=q.value;draw()};
+ if(INV)draw();else{box.appendChild(el('p','hint','Chargement…'));api({a:'inv'}).then(function(x){if(x.ok){INV=x.items;draw()}else box.textContent=x.msg||'Indisponible.'}).catch(function(){box.textContent='Pas de réseau.'})}}
 var SEL=[];
 function histView(){var c=el('div','card');c.appendChild(el('h2',null,'Historique'));c.appendChild(el('p','hint','Touche une ligne : elle et tout ce qui est plus récent sont sélectionnés. Les fiches ne sont jamais modifiées, seuls les déplacements, états et stocks reviennent en arrière.'));var m=el('p','hint','Chargement…');c.appendChild(m);P.appendChild(c);
  api({a:'hist'}).then(function(x){m.remove();if(!x.ok){c.appendChild(el('p','hint',x.msg||'Indisponible.'));return}
@@ -142,6 +164,7 @@ function vueList(v){var c=el('div','card');c.appendChild(el('h2',null,v==='away'
 function onCode(txt){var m=String(txt).match(/[?&]ref=([A-Za-z0-9-]+)/);if(!m)return;var ref=m[1].toUpperCase(),n=Date.now();
  if(busy||(ref===last&&n-lastT<2500))return;last=ref;lastT=n;flash('✔ '+ref,true);
  if(MODE==='hist')return;
+ if(MODE==='inv'){INVQ=ref;home();return}
  if(MODE!=='fiche'&&!KIT){if(BATCH&&BATCH.l&&ME&&ME.gestionnaire){if(!BATCH.items.some(function(x){return x.ref===ref})){var it={ref:ref,nom:''};BATCH.items.push(it);home();api({a:'fiche',r:ref}).then(function(x){if(x.ok&&x.fiche){it.nom=x.fiche['Désignation'];if(BATCH&&MODE!=='fiche')home()}else{flash('Objet inconnu : '+ref,false);BATCH.items=BATCH.items.filter(function(y){return y!==it});home()}}).catch(function(){})}}else{flash('Choisis d’abord une option',false)}return}
  if(KIT&&ref!==KIT.ref&&ME&&ME.gestionnaire){busy=true;
   api({a:'prendre',r:ref}).then(function(x){busy=false;if(x.ok){KIT=x.kit;if(!x.dup){lastAdd={ref:ref,nom:x.nom};flash('✔ '+x.nom,true)}home()}else flash('✖ '+(x.msg||'Erreur'),false)}).catch(function(){busy=false;flash('Pas de réseau',false)})}
