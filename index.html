@@ -75,9 +75,17 @@ function home(){P.textContent='';tabs();
  if(KIT){P.appendChild(kitCard());P.appendChild(btn('Annuler ce kit','sec',function(){if(confirm('Annuler le kit en cours ? Les articles pris ne sont PAS remis en stock.'))api({a:'annuler'}).then(function(){KIT=null;lastAdd=null;home()})}))}
  else if(CUR)fiche();
  else{var c=el('div','card');c.appendChild(el('h2',null,'Prêt à scanner'));c.appendChild(el('p','hint','Scanne un QR : une mallette, une boîte, un costume, un article.'));P.appendChild(c)}}
+function soinTxt(x,vide){return x?x.d+' par '+x.par+(x.note?' — '+x.note:''):vide}
+function soinBox(f){var b=el('div','card');b.appendChild(el('h2',null,'🔧 Entretien et test'));
+ var e=el('p',null),t=el('p',null);b.appendChild(e);b.appendChild(t);
+ function maj(en,te){e.textContent='Dernier entretien : '+soinTxt(en,'jamais noté');t.textContent='Dernier test : '+soinTxt(te,'jamais noté');if(!te||te.j>180)t.textContent+=' ⚠ à tester'}
+ maj(f.entretien,f.test);
+ if(ME&&ME.gestionnaire){var i=el('input');i.placeholder='Commentaire (ex. détartré, purgé, testé OK)';b.appendChild(i);var d=el('div','chips');
+  [['🧽 Entretenu','entretien'],['✅ Testé','test']].forEach(function(z){d.appendChild(btn(z[0],null,function(){api({a:'soin',r:f['Référence'],s:z[1],n:i.value}).then(function(x){if(x.ok){flash('✔ '+z[0],true);i.value='';maj(x.entretien,x.test)}else flash(x.msg||'Erreur',false)})}))});b.appendChild(d)}
+ P.appendChild(b)}
 function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Désignation']));c.appendChild(el('div','ref',f['Référence']));
  ['Catégorie','État','Lieu actuel','Taille','Retour prévu'].forEach(function(k){if(f[k])c.appendChild(kv(k,f[k]))});
- (f.stock||[]).forEach(function(s){c.appendChild(kv('Stock – '+s.lieu,s.qte))});P.appendChild(c);
+ (f.stock||[]).forEach(function(s){c.appendChild(kv('Stock – '+s.lieu,s.qte))});P.appendChild(c);if(f.soin)soinBox(f);
  if(!ME.gestionnaire){P.appendChild(el('p','hint','Consultation seule.'));return}
  var a=el('div','card');
  a.appendChild(btn('📦 Remplir cette boîte (scanner des articles dedans)',null,function(){api({a:'ouvrir',r:f['Référence']}).then(function(x){if(x.ok){KIT=x.kit;lastAdd=null;CUR=null;home()}})}));
