@@ -32,7 +32,8 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 #flash.bad{background:#b00c}
 #tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 1px;font-size:12px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
 .x{width:auto;margin:0;padding:6px 12px;background:#fff;color:#8B0A0F;border:1px solid #8B0A0F;font-size:15px}
-</style></head><body>
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:#E8B65A;z-index:60;opacity:0}#bar.on{width:75%;opacity:1;transition:width 1.5s ease-out}
+</style></head><body><div id="bar"></div>
 <header><span>Inventaire VV</span><small id="who"></small></header>
 <div id="cam"><video id="v" playsinline muted></video><div class="viser"></div>
 <div class="off" id="off"><div>Touche pour activer le scanner</div><button id="go" style="width:auto;padding:14px 24px">Activer la caméra</button></div></div>
@@ -47,8 +48,9 @@ var $=function(i){return document.getElementById(i)},P=$('panel');
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function btn(txt,cls,fn){var b=el('button',cls,txt);b.onclick=fn;return b}
 function kv(k,v){var r=el('div','kv');r.appendChild(el('b',null,k));r.appendChild(el('span',null,v));return r}
-function api(p){var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');
- return fetch(API+'?'+q+'&k='+encodeURIComponent(CODE)).then(function(r){return r.json()})}
+var NP=0;function bar(){var b=$('bar');if(NP>0){b.className='on'}else{b.className='';b.style.width='0'}}
+function api(p){var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');NP++;bar();
+ return fetch(API+'?'+q+'&k='+encodeURIComponent(CODE)).then(function(r){return r.json()}).then(function(x){NP--;bar();return x},function(e){NP--;bar();throw e})}
 function beep(ok){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1000:300;g.gain.value=.4;o.connect(g);g.connect(actx.destination);o.start();setTimeout(function(){o.stop()},ok?140:350)}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(ok?80:[60,60,60])}catch(e){}}
 function flash(txt,ok){var f=$('flash');clearTimeout(window.ft);f.textContent=txt;f.className=ok?'':'bad';f.style.display='flex';beep(ok);window.ft=setTimeout(function(){f.style.display='none'},ok?1700:2200)}
@@ -91,7 +93,7 @@ function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Dés
  a.appendChild(btn('📦 Remplir cette boîte (scanner des articles dedans)',null,function(){api({a:'ouvrir',r:f['Référence']}).then(function(x){if(x.ok){KIT=x.kit;lastAdd=null;CUR=null;home()}})}));
  var pm=el('div','pm'),q=el('b',null,f['Quantité']||'?');
  pm.appendChild(btn('−1','sec',function(){pmgo(-1)}));pm.appendChild(q);pm.appendChild(btn('+1',null,function(){pmgo(1)}));
- function pmgo(d){q.textContent='…';api({a:'pm',r:f['Référence'],d:d}).then(function(x){q.textContent=x.ok?x.qte:(f['Quantité']||'?');if(!x.ok)flash(x.msg||'Erreur',false)})}
+ function pmgo(d){var prev=q.textContent,cur=parseInt(prev,10);if(!isNaN(cur))q.textContent=cur+d;api({a:'pm',r:f['Référence'],d:d}).then(function(x){q.textContent=x.ok?x.qte:prev;if(!x.ok)flash(x.msg||'Erreur',false)})}
  a.appendChild(el('div','hint','Stock rapide (consommables)'));a.appendChild(pm);
  a.appendChild(btn('🧺 Part au lavage','sec',lavage));a.appendChild(btn('📍 Ranger à un endroit','sec',function(){rangerObjet()}));
  P.appendChild(a)}
