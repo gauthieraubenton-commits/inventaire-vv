@@ -58,7 +58,7 @@ function login(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',n
  var i=el('input');i.type='password';i.placeholder='Code équipe';i.value=CODE;c.appendChild(i);var m=el('div','err');
  c.appendChild(btn('Entrer',null,function(){CODE=i.value;m.textContent='…';api({a:'login'}).then(function(r){if(r.ok){ME=r;localStorage.setItem('vvcode',CODE);start()}else m.textContent='Code incorrect ou trop d’essais.'}).catch(function(){m.textContent='Pas de réseau.'})}));
  c.appendChild(m);P.appendChild(c)}
-function start(){$('who').textContent=ME.nom+(ME.gestionnaire?'':' (lecture)');
+function start(){$('who').textContent=ME.nom+' · '+(ME.role||(ME.gestionnaire?'gestion':'lecture'));
  api({a:'kit'}).then(function(r){KIT=r.kit||null;home()}).catch(home)}
 
 /* ---------- écrans ---------- */
@@ -100,7 +100,7 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Enregistrer : déposé au lavage',null,function(){api({a:'etat',r:CUR['Référence'],e:'En laverie / pressing',w:i.value,t:r.value}).then(function(x){if(x.ok){flash('✔ Au lavage',true);CUR=null;home()}else flash(x.msg||'Erreur',false)})}));
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Emplacement'],['hist','🕘 Historique']].forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;home()};t.appendChild(b)})}
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['lieu','📍 Emplacement'],['hist','🕘 Historique']].filter(function(x){return x[0]!=='hist'||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){MODE=x[0];BATCH=null;CUR=null;home()};t.appendChild(b)})}
 function batchView(){
  if(MODE==='hist'){histView();return}
  if(!ME||!ME.gestionnaire){P.appendChild(el('p','hint','Réservé aux gestionnaires.'));return}
