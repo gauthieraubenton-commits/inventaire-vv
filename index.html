@@ -61,7 +61,17 @@ function login(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',n
  c.appendChild(btn('Entrer',null,function(){CODE=i.value;MAIL=ml.value.trim();m.textContent='…';api({a:'login'}).then(function(r){if(r.ok){ME=r;localStorage.setItem('vvcode',CODE);localStorage.setItem('vvmail',MAIL);start()}else m.textContent='Mail ou code incorrect, ou trop d’essais.'}).catch(function(){m.textContent='Pas de réseau.'})}));
  c.appendChild(m);P.appendChild(c)}
 function start(){$('who').textContent=ME.nom+' · '+(ME.role||(ME.gestionnaire?'gestion':'lecture'));
- api({a:'kit'}).then(function(r){KIT=r.kit||null;home()}).catch(home)}
+ api({a:'kit'}).then(function(r){KIT=r.kit||null;RD?rider(RD):home()}).catch(function(){RD?rider(RD):home()})}
+var RD=new URLSearchParams(location.search).get('rider');
+function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint','Chargement…'));P.appendChild(c);
+ api({a:'prepa',v:v}).then(function(r){c.textContent='';if(!r.ok){c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint',r.msg||'Introuvable.'));c.appendChild(btn('Fermer','sec',closeRider));return}
+ var p=r.presta;c.appendChild(el('h2',null,'📋 '+(p?p.vv:'Rider '+v)));
+ if(p){c.appendChild(el('div','ref',p.c+' · '+p.d+' · '+p.v));if(p.t)c.appendChild(el('div','ref','Tél. '+p.t));if(p.l)c.appendChild(el('div','ref','Lieu : '+p.l))}
+ if(!r.lignes.length)c.appendChild(el('p','hint','Aucune liste de matériel enregistrée pour ce rider.'));
+ r.lignes.forEach(function(x){var row=el('div','item');var a=el('span',null,x.q+' × '+x.b);row.appendChild(a);
+  var b=el('b',null,x.ok?(x.r+' · '+(x.l||'lieu inconnu')+(x.e&&x.e!=='Bon'?' · '+x.e:'')):(x.r?x.r+' · introuvable':'pas encore dans l’inventaire'));if(!x.ok)b.style.color='#999';row.appendChild(b);c.appendChild(row)});
+ c.appendChild(btn('Fermer','sec',closeRider))}).catch(function(){c.textContent='Pas de réseau.'})}
+function closeRider(){RD=null;history.replaceState(null,'',location.pathname);home()}
 
 /* ---------- écrans ---------- */
 function kitCard(){var k=el('div','card kit');
