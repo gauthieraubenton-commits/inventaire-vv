@@ -199,7 +199,7 @@ function vueList(v){var c=el('div','card');c.appendChild(el('h2',null,v==='away'
   if(v==='away'){if(!x.items.length)c.appendChild(el('p','hint','Rien en ce moment.'));x.items.forEach(function(o){var r=el('div','item');r.appendChild(el('span',null,o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,(o.lieu||'')+(o.retour?' · retour '+o.retour:'')));c.appendChild(r)})}
   else x.lieux.forEach(function(g){var d=el('details');d.appendChild(el('summary',null,g.lieu+' ('+g.items.length+')'));g.items.forEach(function(t){d.appendChild(el('div','item',t))});c.appendChild(d)})}).catch(function(){m.textContent='Pas de réseau.'})}
 /* ---------- scan ---------- */
-function onCode(txt){var m=String(txt).match(/[?&]ref=([A-Za-z0-9-]+)/);if(!m)return;var ref=m[1].toUpperCase(),n=Date.now();
+function onCode(txt){var ml=String(txt).match(/[?&]lieu=([A-Za-z0-9-]+)/),mr=String(txt).match(/[?&]rider=([A-Za-z0-9-]+)/);if(ml||mr){var n0=Date.now(),k0=(ml||mr)[1];if(window.__ll===k0&&n0-(window.__lt||0)<3000)return;window.__ll=k0;window.__lt=n0;flash('📍 '+k0,true);try{if(ml){window.lieuPage(k0)}else{rider(k0)}}catch(e){}return}var m=String(txt).match(/[?&]ref=([A-Za-z0-9-]+)/);if(!m)return;var ref=m[1].toUpperCase(),n=Date.now();
  if(busy||(ref===last&&n-lastT<2500))return;last=ref;lastT=n;flash('✔ '+ref,true);
  if(MODE==='hist')return;
  if(MODE==='inv'){INVQ=ref;home();return}
