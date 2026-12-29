@@ -41,7 +41,7 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbwCIyI32D5AexDZPDFiNLVVP3o4kniizJ6qGyYYB62dISZieowuBQx79RtFoSMp5mXABw/exec';
-var LIEUX=['Ardennes Dépôt - Atelier','Ardennes Dépôt - Stockage RDC : costumes','Ardennes Dépôt - Stockage RDC : matériel électrique','Ardennes Dépôt - Stockage atelier étage 1','Ardennes Dépôt - Pièce à costumes étage 1 (maison)','Véhicule Boxer','Chez un comédien'];
+var LIEUX=['Ardennes Dépôt - Atelier','Ardennes Dépôt - Stockage RDC : costumes','Ardennes Dépôt - Stockage RDC : matériel électrique','Ardennes Dépôt - Stockage atelier étage 1','Ardennes Dépôt - Pièce à costumes étage 1 (maison)','Véhicule Boxer','Chez un comédien',"RDC · Portant 1 · Père Noël","RDC · Portant 1 · Lutins","RDC · Portant 1 · Tartan écossais","RDC · Portant 2 · Médiéval","RDC · Portant 2 · Steampunk victorien","RDC · Portant 2 · Corsaire pirate","RDC · Portant 2 · Chemises et blouses blanches","RDC · Portant 2 · Pantalons et bas","RDC · Portant mobile (préparation)","RDC · Portant floqués Village Vivant"];
 var MODE='fiche',BATCH=null,LAV=['Teinturier','Pressing','Lavage perso'];
 var CODE=localStorage.getItem('vvcode')||'',MAIL=localStorage.getItem('vvmail')||'',ME=null,KIT=null,CUR=null,last='',lastT=0,busy=false,actx=null,lastAdd=null;
 var $=function(i){return document.getElementById(i)},P=$('panel');
@@ -61,7 +61,9 @@ function login(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',n
  c.appendChild(btn('Entrer',null,function(){CODE=i.value;MAIL=ml.value.trim();m.textContent='…';api({a:'login'}).then(function(r){if(r.ok){ME=r;localStorage.setItem('vvcode',CODE);localStorage.setItem('vvmail',MAIL);start()}else m.textContent='Mail ou code incorrect, ou trop d’essais.'}).catch(function(){m.textContent='Pas de réseau.'})}));
  c.appendChild(m);P.appendChild(c)}
 function start(){$('who').textContent=ME.nom+' · '+(ME.role||(ME.gestionnaire?'gestion':'lecture'));
- api({a:'kit'}).then(function(r){KIT=r.kit||null;RD?rider(RD):home()}).catch(function(){RD?rider(RD):home()})}
+ api({a:'kit'}).then(function(r){KIT=r.kit||null;go0()}).catch(go0)}
+var LQ=new URLSearchParams(location.search).get('lieu');
+function go0(){if(RD)rider(RD);else if(LQ){try{lieuPage(LQ)}catch(e){home()}}else home()}
 var RD=new URLSearchParams(location.search).get('rider');
 function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint','Chargement…'));P.appendChild(c);
  api({a:'prepa',v:v}).then(function(r){c.textContent='';if(!r.ok){c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint',r.msg||'Introuvable.'));c.appendChild(btn('Fermer','sec',closeRider));return}
@@ -220,7 +222,7 @@ var PL=[['entree','Entrée',0,.3,4,.5,5.3],['sejour','Séjour',0,.3,2.9,5.6,12.9
 ['bureau','Bureau',1,.3,4,.5,5],['palier','Palier',1,3,4,5.1,6.6],['passage','Recoin',1,.3,2.9,5.1,9],['chambre','Chambre',1,.3,4,9.1,12.9],['couloir','Couloir',1,4.1,11.6,5.2,6.8],['costumes','Pièce costumes',1,4.1,7.9,.5,5.1],['stock','Stockage étage',1,8,11.6,.5,5.1],['froide','Pièce non isolée',1,4.1,7.9,6.9,12.9],['froide-2','Non isolée côté grange',1,8,11.6,6.9,12.9],['grange-e','Grange (à confirmer)',1,11.8,17.2,.5,12.9]];
 var P={};PL.forEach(function(p){P[p[0]]={id:p[0],n:p[1],l:p[2],x0:p[3],x1:p[4],y0:p[5],y1:p[6],cx:(p[3]+p[4])/2,cy:(p[5]+p[6])/2}});
 function pieceOf(x){var t=((x.em||'')+' '+(x.ok&&!x.em?x.l:'')).toLowerCase();
- if(/costumes.*(rdc|rez)|(rdc|rez).*costumes|stockage costumes/.test(t))return 'stockage-bas';
+ if(/costumes.*(rdc|rez)|(rdc|rez).*costumes|stockage costumes|portant/.test(t))return 'stockage-bas';
  if(/pi[eè]ce (à |des )?costumes|costumes.*[ée]tage/.test(t))return 'costumes';
  if(/sombre|[ée]tage/.test(t))return 'stock';
  if(/grange/.test(t))return 'grange';
@@ -261,6 +263,25 @@ window.showPlan=function(lig,box){
   st[i].forEach(function(x){ul.appendChild(H('div','hint','• '+x.q+' × '+x.b+(x.d?' → '+x.d:'')))})});
  var nl=lig.filter(function(x){return !x._p});if(nl.length){var b=H('div','ref','Emplacement à préciser');b.style.cssText='font-weight:600;margin-top:8px';ul.appendChild(b);nl.forEach(function(x){ul.appendChild(H('div','hint','• '+x.q+' × '+x.b))})}
  box.appendChild(ul)}
+})();
+</script>
+<script>
+(function(){
+var LP={"p1-pn":"RDC · Portant 1 · Père Noël","p1-lu":"RDC · Portant 1 · Lutins","p1-ta":"RDC · Portant 1 · Tartan écossais","p2-me":"RDC · Portant 2 · Médiéval","p2-st":"RDC · Portant 2 · Steampunk victorien","p2-co":"RDC · Portant 2 · Corsaire pirate","p2-ba":"RDC · Portant 2 · Chemises et blouses blanches","p2-pa":"RDC · Portant 2 · Pantalons et bas","pm":"RDC · Portant mobile (préparation)","pf":"RDC · Portant floqués Village Vivant"};
+window.lieuPage=function(id){
+ var nom=LP[String(id).toLowerCase()];P.textContent='';tabs();
+ var c=el('div','card');P.appendChild(c);
+ function fermer(){LQ=null;history.replaceState(null,'',location.pathname);MODE='fiche';home()}
+ if(!nom){c.appendChild(el('h2',null,'Lieu inconnu'));c.appendChild(btn('Fermer','sec',fermer));return}
+ c.appendChild(el('h2',null,'📍 '+nom));c.appendChild(el('p','hint','Chargement…'));
+ api({a:'inv'}).then(function(r){
+  c.textContent='';c.appendChild(el('h2',null,'📍 '+nom));
+  var L=(r.items||r.list||[]).filter(function(x){return String(x.l||'')===nom});
+  c.appendChild(el('div','ref',L.length?(L.length+' référence(s) ici'):'Rien de rangé ici pour l’instant'));
+  L.forEach(function(x){var row=el('div','item');row.appendChild(el('span',null,x.n));row.appendChild(el('b',null,x.r+(x.e&&x.e!=='Bon'?' · '+x.e:'')));c.appendChild(row)});
+  if(ME&&ME.gestionnaire)c.appendChild(btn('📍 Ranger ici : scanner des vêtements','gold',function(){LQ=null;history.replaceState(null,'',location.pathname);MODE='lieu';BATCH={m:'lieu',l:nom,items:[]};INV=null;home()}));
+  c.appendChild(btn('Fermer','sec',fermer))
+ }).catch(function(){c.textContent='Pas de réseau.'})};
 })();
 </script>
 </body></html>
