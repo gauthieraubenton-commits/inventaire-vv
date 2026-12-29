@@ -83,7 +83,7 @@ function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(e
  if(!r.lignes.length)c.appendChild(el('p','hint','Aucune liste de matériel enregistrée pour ce rider.'));
  var lastC=null,lastK=null;
  r.lignes.forEach(function(x){
-  if(x.c!==lastC){lastC=x.c;lastK=null;var h=el('h3',null,'👤 '+(x.c||'À répartir'));h.style.cssText='margin:14px 0 2px;color:#8B0A0F';c.appendChild(h)}
+  if(x.c!==lastC){lastC=x.c;lastK=null;var h=el('h3',null,'👤 '+(x.c||'À répartir'));h.style.cssText='margin:14px 0 2px;color:#8B0A0F';c.appendChild(h);var pf=(r.profils||{})[String(x.pb||x.c||'').toLowerCase()];if(pf){var tx=[pf.region,pf.tv&&'Taille '+pf.tv,pf.cm&&pf.cm+' cm',pf.tete&&'Tête '+pf.tete,pf.pied&&'Pointure '+pf.pied,pf.note].filter(Boolean).join(' · ');var pd2=el('div','hint','👤 '+pf.nom+(tx?' · '+tx:' · profil à compléter'));c.appendChild(pd2)}}
   if(x.k!==lastK){lastK=x.k;var kh=el('div','ref','🧰 '+(x.k||'Sans kit'));kh.style.cssText='font-weight:600;margin:8px 0 2px';c.appendChild(kh)}
   var row=el('div','item');row.style.cssText='display:block;border-bottom:1px solid #eee;padding:6px 0';
   var t=el('div',null,x.q+' × '+x.b+(x.r?'  ('+x.r+')':''));t.style.fontWeight='600';row.appendChild(t);
