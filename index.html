@@ -33,6 +33,16 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 #tabs{display:flex;background:#fbefd5;border-bottom:2px solid #E8B65A}#tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:#8B0A0F;padding:12px 1px;font-size:12px;font-weight:600}#tabs button.on{background:#8B0A0F;color:#fff}
 .x{width:auto;margin:0;padding:6px 12px;background:#fff;color:#8B0A0F;border:1px solid #8B0A0F;font-size:15px}
 #bar{position:fixed;top:0;left:0;height:3px;width:0;background:#E8B65A;z-index:60;opacity:0}#bar.on{width:75%;opacity:1;transition:width 1.5s ease-out}
+body{background:#f6f6f4!important;color:#222!important}
+.card{border:1px solid #e4e4e0!important;box-shadow:0 1px 2px #0000000d}
+button{transition:filter .15s,transform .05s}button:hover{filter:brightness(1.12)}button:active{transform:scale(.98)}
+button.gold{background:#8B0A0F!important;color:#fff!important}
+.chips button{background:#fff!important;color:#222!important;border:1px solid #cfcfca!important}
+.chips button:hover{border-color:#8B0A0F!important;background:#faf3f3!important;filter:none}
+.ref{color:#777!important}
+#thelp{margin:6px 14px 0;font-size:14px;color:#555}
+.step{display:flex;align-items:center;gap:10px;margin:22px 0 6px;font-size:18px;font-weight:700;color:#222}
+.step b{background:#8B0A0F;color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:15px}
 </style></head><body><div id="bar"></div>
 <header><span style="cursor:pointer" onclick="if(confirm('Changer d’utilisateur ? Tu reviendras à la page de connexion.')){localStorage.removeItem('vvcode');localStorage.removeItem('vvmail');location.reload()}">Inventaire VV ⟲</span><small id="who"></small></header>
 <div id="cam"><video id="v" playsinline muted></video><div class="viser"></div>
@@ -128,7 +138,7 @@ function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Dés
  P.appendChild(a)}
 function loadPlan(){if(!BATCH)return;var q=String(BATCH.t||BATCH.l||'');var m=q.match(/VV\s*(?:2026\s*)?(\d{3})/i);if(!m){BATCH.plan=null;return}BATCH.plan=null;BATCH.planOn=true;api({a:'prepa',v:m[1]}).then(function(r){if(BATCH&&r.ok&&r.lignes&&r.lignes.length){BATCH.plan=r.lignes.map(function(x){return x.r}).filter(Boolean)}}).catch(function(){})}
 function planTag(ref){if(!BATCH||!BATCH.plan)return '';return BATCH.plan.indexOf(ref)>=0?' ✅ prévu':' ➕ pas prévu'}
-function stepH(n,t){var C=[['#E8B65A','#3a2a00'],['#8B0A0F','#fff'],['#2f5d8a','#fff'],['#2e7d4f','#fff']][n-1];var h=el('h2');h.style.cssText='background:'+C[0]+';color:'+C[1]+';border-radius:10px;padding:10px 14px;margin:22px 0 8px;display:flex;align-items:center;gap:10px;font-size:18px';var b=el('span',null,String(n));b.style.cssText='background:'+C[1]+';color:'+C[0]+';border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none';h.appendChild(b);h.appendChild(el('span',null,t));return h}
+function stepH(n,t){var h=el('div','step');h.appendChild(el('b',null,String(n)));h.appendChild(el('span',null,t));return h}
 function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('input');dv.placeholder='Tape le n° (ex. 469) ou le client';c.appendChild(dv);
  var rs=el('div','chips');c.appendChild(rs);var PL=window.__PL||null;
  function lst(){rs.textContent='';var q=dv.value.trim().toLowerCase();if(!q||!PL)return;var dg=q.replace(/\D/g,'');var n=0;PL.forEach(function(o){if(n>=8)return;var num=o.vv.slice(-3),key=(o.vv+' '+o.c+' '+o.v+' '+o.d).toLowerCase();var ok=key.indexOf(q)>=0||(dg.length>=3&&(num.indexOf(dg)===0||dg==='2026'+num));if(ok){n++;rs.appendChild(btn(o.vv.replace('VV 2026 ','VV ')+' · '+o.c+' ('+o.d+')',null,function(){dv.value=o.vv+' '+o.c;rs.textContent=''}))}})}
@@ -177,7 +187,8 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
 function depannage(){if(!confirm('Envoyer une demande de dépannage à Gauthier ?'))return;api({a:'depannage'}).then(function(x){if(!x.ok){flash(x.msg||'Erreur',false);return}flash('✔ Demande envoyée',true);var n=0,t=setInterval(function(){n++;if(n>40){clearInterval(t);return}api({a:'hist'}).then(function(h){if(h.ok){clearInterval(t);api({a:'login'}).then(function(r){if(r.ok){ME=r;flash('Accès admin accordé (1 h)',true);start()}})}})},8000)}).catch(function(){flash('Pas de réseau',false)})}
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)})}
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.title=(HELP[x[0]]||'');b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)});var th=$('thelp');if(!th){th=el('div');th.id='thelp';t.parentNode.insertBefore(th,t.nextSibling)}th.textContent=HELP[MODE]||''}
+var HELP={fiche:'Scanne un QR : tu vois la fiche, son état et son emplacement.',lavage:'Choisis où ça part, scanne tout, puis valide un seul envoi (ou retour de lavage).',presta:'Suis les 4 étapes d’une prestation : prêt à charger, parti, déchargé, rangé.',lieu:'Choisis un emplacement, scanne les caisses qui y sont, puis valide.',inv:'Cherche un article ou fais un inventaire d’un lieu.',add:'Envoie jusqu’à 10 photos avec une description pour de nouveaux articles.',hist:'Les derniers mouvements. Touche une ligne pour l’annuler.',dep:'Outils d’administration.'};
 function batchView(){
  if(MODE==='hist'){histView();return}
  if(MODE==='inv'){invView();return}
