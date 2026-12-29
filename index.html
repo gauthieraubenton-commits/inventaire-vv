@@ -123,13 +123,15 @@ function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Dés
  a.appendChild(el('div','hint','Stock rapide (consommables)'));a.appendChild(pm);
  a.appendChild(btn('🧺 Part au lavage','sec',lavage));a.appendChild(btn('📍 Ranger à un endroit','sec',function(){rangerObjet()}));
  P.appendChild(a)}
+function loadPlan(){if(!BATCH)return;var q=String(BATCH.t||BATCH.l||'');var m=q.match(/VV\s*(?:2026\s*)?(\d{3})/i);if(!m){BATCH.plan=null;return}BATCH.plan=null;BATCH.planOn=true;api({a:'prepa',v:m[1]}).then(function(r){if(BATCH&&r.ok&&r.lignes&&r.lignes.length){BATCH.plan=r.lignes.map(function(x){return x.r}).filter(Boolean)}}).catch(function(){})}
+function planTag(ref){if(!BATCH||!BATCH.plan)return '';return BATCH.plan.indexOf(ref)>=0?' ✅ prévu':' ➕ pas prévu'}
 function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('input');dv.placeholder='Tape le n° (ex. 469) ou le client';c.appendChild(dv);
  var rs=el('div','chips');c.appendChild(rs);var PL=window.__PL||null;
  function lst(){rs.textContent='';var q=dv.value.trim().toLowerCase();if(!q||!PL)return;var dg=q.replace(/\D/g,'');var n=0;PL.forEach(function(o){if(n>=8)return;var num=o.vv.slice(-3),key=(o.vv+' '+o.c+' '+o.v+' '+o.d).toLowerCase();var ok=key.indexOf(q)>=0||(dg.length>=3&&(num.indexOf(dg)===0||dg==='2026'+num));if(ok){n++;rs.appendChild(btn(o.vv.replace('VV 2026 ','VV ')+' · '+o.c+' ('+o.d+')',null,function(){dv.value=o.vv+' '+o.c;rs.textContent=''}))}})}
  dv.oninput=lst;if(!PL)api({a:'prest'}).then(function(x){if(x.ok){window.__PL=PL=x.list;lst()}}).catch(function(){});
  function need(){var v=dv.value.trim();if(!v){flash('Indique d’abord le n° VV ou la destination',false);return null}return v}
- c.appendChild(el('h2',null,'1. Prêt à charger'));c.appendChild(el('p','hint','Posé en attendant le départ. Où est-ce posé ?'));c.appendChild(chips(function(l){var v=need();if(v){BATCH={m:'pret',l:l,t:v,items:[]};home()}}));
- c.appendChild(el('h2',null,'2. Chargé et parti'));c.appendChild(btn('🚚 Scanner ce qui part en prestation',null,function(){var v=need();if(v){BATCH={m:'sortie',l:v,items:[]};home()}}));
+ c.appendChild(el('h2',null,'1. Prêt à charger'));c.appendChild(el('p','hint','Posé en attendant le départ. Où est-ce posé ?'));c.appendChild(chips(function(l){var v=need();if(v){BATCH={m:'pret',l:l,t:v,items:[]};loadPlan();home()}}));
+ c.appendChild(el('h2',null,'2. Chargé et parti'));c.appendChild(btn('🚚 Scanner ce qui part en prestation',null,function(){var v=need();if(v){BATCH={m:'sortie',l:v,items:[]};loadPlan();home()}}));
  c.appendChild(el('h2',null,'3. Déchargé au retour'));c.appendChild(el('p','hint','Posé en vrac, à ranger. Où ?'));c.appendChild(chips(function(l){BATCH={m:'decharge',l:l,items:[]};home()}));
  c.appendChild(el('h2',null,'4. Rangé à sa place'));c.appendChild(el('p','hint','Rangé définitivement dans :'));c.appendChild(chips(function(l){BATCH={m:'rentre',l:l,items:[]};home()}))}
 function tourneeBox(){if(!(ME&&ME.gestionnaire))return;var b=el('div','card');b.appendChild(el('h2',null,'🔎 Tournée de contrôle'));var out=el('div');
@@ -226,7 +228,7 @@ function onCode(txt){var ml=String(txt).match(/[?&]lieu=([A-Za-z0-9-]+)/),mr=Str
  if(busy||(ref===last&&n-lastT<2500))return;last=ref;lastT=n;flash('✔ '+ref,true);
  if(MODE==='hist')return;
  if(MODE==='inv'){INVQ=ref;home();return}
- if(MODE!=='fiche'&&!KIT){if(BATCH&&BATCH.l&&ME&&ME.gestionnaire){if(BATCH.items.some(function(x){return x.ref===ref})){flash('Déjà scanné ✓ '+ref,true)}else{var it={ref:ref,nom:''};BATCH.items.push(it);home();api({a:'fiche',r:ref}).then(function(x){if(x.ok&&x.fiche){it.nom=x.fiche['Désignation'];if(BATCH&&MODE!=='fiche')home()}else{flash('Objet inconnu : '+ref,false);BATCH.items=BATCH.items.filter(function(y){return y!==it});home()}}).catch(function(){})}}else{flash('Choisis d’abord une option',false)}return}
+ if(MODE!=='fiche'&&!KIT){if(BATCH&&BATCH.l&&ME&&ME.gestionnaire){if(BATCH.items.some(function(x){return x.ref===ref})){flash('Déjà scanné ✓ '+ref,true)}else{var it={ref:ref,nom:''};BATCH.items.push(it);home();api({a:'fiche',r:ref}).then(function(x){if(x.ok&&x.fiche){it.nom=x.fiche['Désignation']+planTag(ref);if(BATCH&&MODE!=='fiche')home()}else{flash('Objet inconnu : '+ref,false);BATCH.items=BATCH.items.filter(function(y){return y!==it});home()}}).catch(function(){})}}else{flash('Choisis d’abord une option',false)}return}
  if(KIT&&ref!==KIT.ref&&ME&&ME.gestionnaire){busy=true;
   api({a:'prendre',r:ref}).then(function(x){busy=false;if(x.ok){KIT=x.kit;if(!x.dup){lastAdd={ref:ref,nom:x.nom};flash('✔ '+x.nom,true)}home()}else flash('✖ '+(x.msg||'Erreur'),false)}).catch(function(){busy=false;flash('Pas de réseau',false)})}
  else{busy=true;api({a:'fiche',r:ref}).then(function(x){busy=false;if(x.ok&&x.fiche){CUR=x.fiche;if(KIT&&ref===KIT.ref){CUR=null}home()}else flash('Objet inconnu',false)}).catch(function(){busy=false;flash('Pas de réseau',false)})}}
