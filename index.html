@@ -123,7 +123,10 @@ function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Dés
  a.appendChild(el('div','hint','Stock rapide (consommables)'));a.appendChild(pm);
  a.appendChild(btn('🧺 Part au lavage','sec',lavage));a.appendChild(btn('📍 Ranger à un endroit','sec',function(){rangerObjet()}));
  P.appendChild(a)}
-function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('input');dv.placeholder='N° VV et client (ex. VV 2026 469 Sedan)';c.appendChild(dv);
+function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('input');dv.placeholder='Tape le n° (ex. 469) ou le client';c.appendChild(dv);
+ var rs=el('div','chips');c.appendChild(rs);var PL=window.__PL||null;
+ function lst(){rs.textContent='';var q=dv.value.trim().toLowerCase();if(!q||!PL)return;var dg=q.replace(/\D/g,'');var n=0;PL.forEach(function(o){if(n>=8)return;var num=o.vv.slice(-3),key=(o.vv+' '+o.c+' '+o.v+' '+o.d).toLowerCase();var ok=key.indexOf(q)>=0||(dg.length>=3&&(num.indexOf(dg)===0||dg==='2026'+num));if(ok){n++;rs.appendChild(btn(o.vv.replace('VV 2026 ','VV ')+' · '+o.c+' ('+o.d+')',null,function(){dv.value=o.vv+' '+o.c;rs.textContent=''}))}})}
+ dv.oninput=lst;if(!PL)api({a:'prest'}).then(function(x){if(x.ok){window.__PL=PL=x.list;lst()}}).catch(function(){});
  function need(){var v=dv.value.trim();if(!v){flash('Indique d’abord le n° VV ou la destination',false);return null}return v}
  c.appendChild(el('h2',null,'1. Prêt à charger'));c.appendChild(el('p','hint','Posé en attendant le départ. Où est-ce posé ?'));c.appendChild(chips(function(l){var v=need();if(v){BATCH={m:'pret',l:l,t:v,items:[]};home()}}));
  c.appendChild(el('h2',null,'2. Chargé et parti'));c.appendChild(btn('🚚 Scanner ce qui part en prestation',null,function(){var v=need();if(v){BATCH={m:'sortie',l:v,items:[]};home()}}));
