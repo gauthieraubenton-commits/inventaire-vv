@@ -135,6 +135,13 @@ function tourneeBox(){if(!(ME&&ME.gestionnaire))return;var b=el('div','card');b.
   x.items.forEach(function(o){var r=el('div','item');r.appendChild(el('span',null,o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,o.lieu+' · '+o.why));var d=el('div','chips');
    [['✅ Bien rangé','1'],['❌ Mal rangé','0']].forEach(function(z){d.appendChild(btn(z[0],null,function(){api({a:'pointe',r:o.ref,o:z[1]}).then(function(y){if(y.ok){r.style.opacity='.5';d.remove();flash('✔ '+o.ref,true)}})}))});r.appendChild(d);out.appendChild(r)})}).catch(function(){out.textContent='Pas de réseau.'})});
  b.appendChild(go);b.appendChild(out);P.appendChild(b)}
+function addView(){var c=el('div','card');c.appendChild(el('h2',null,'➕ Déposer des photos'));c.appendChild(el('p','hint','Photos de matériel à ajouter à l’inventaire (fond uni si possible). Elles sont réduites avant l’envoi.'));
+ var note=el('input');note.placeholder='Où c’est rangé, quelle catégorie… (dicte avec le micro du clavier)';c.appendChild(note);
+ var f=el('input');f.type='file';f.accept='image/*';f.multiple=true;c.appendChild(f);var info=el('p','hint');c.appendChild(info);
+ var send=btn('📤 Envoyer',null,function(){var fl=[].slice.call(f.files).slice(0,12);if(!fl.length){flash('Choisis au moins une photo',false);return}send.textContent='Réduction des photos…';
+  Promise.all(fl.map(function(file){return new Promise(function(res){var im=new Image();var u=URL.createObjectURL(file);im.onload=function(){var k=Math.min(1,1400/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',0.72))};im.onerror=function(){res(null)};im.src=u})})).then(function(ph){ph=ph.filter(Boolean);send.textContent='Envoi…';
+   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k:CODE,note:note.value,photos:ph})}).then(function(r){return r.json()})}).then(function(x){if(x.ok){flash('✔ '+x.n+' photo(s) envoyée(s)',true);f.value='';note.value='';info.textContent='Envoyé. Dis à Claude « j’ai envoyé un lot ».'}else flash(x.msg||'Erreur',false);send.textContent='📤 Envoyer'}).catch(function(){flash('Échec de l’envoi',false);send.textContent='📤 Envoyer'})});
+ c.appendChild(send);P.appendChild(c)}
 function chips(fn){var d=el('div','chips');LIEUX.forEach(function(l){d.appendChild(btn(l,null,function(){fn(l)}))});return d}
 function rangement(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',null,'Ranger « '+KIT.nom+' »'));c.appendChild(el('p','hint','Choisis l’endroit où elle reste toute l’année :'));
  c.appendChild(chips(function(l){fin(l)}));var i=el('input');i.placeholder='Autre endroit… (ex. Chez Olivier)';c.appendChild(i);
@@ -149,10 +156,11 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
 function depannage(){if(!confirm('Envoyer une demande de dépannage à Gauthier ?'))return;api({a:'depannage'}).then(function(x){if(!x.ok){flash(x.msg||'Erreur',false);return}flash('✔ Demande envoyée',true);var n=0,t=setInterval(function(){n++;if(n>40){clearInterval(t);return}api({a:'hist'}).then(function(h){if(h.ok){clearInterval(t);api({a:'login'}).then(function(r){if(r.ok){ME=r;flash('Accès admin accordé (1 h)',true);start()}})}})},8000)}).catch(function(){flash('Pas de réseau',false)})}
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='add'){window.open('https://claude.ai/artifact/CFka2expCdHG4bCSnSrfUB','_blank');return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)})}
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)})}
 function batchView(){
  if(MODE==='hist'){histView();return}
  if(MODE==='inv'){invView();return}
+ if(MODE==='add'){addView();return}
  if(!ME||!ME.gestionnaire){P.appendChild(el('p','hint','Réservé aux gestionnaires.'));return}
  if(!BATCH){var c=el('div','card');
   if(MODE==='presta'){prestaStart(c)}else if(MODE==='lavage'){c.appendChild(el('h2',null,'Déposer au lavage'));var d=el('div','chips');LAV.forEach(function(l){d.appendChild(btn(l,null,function(){BATCH={m:'lavage',l:l,items:[]};home()}))});c.appendChild(d);
