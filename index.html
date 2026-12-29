@@ -97,7 +97,7 @@ function home(){P.textContent='';tabs();
 
  if(KIT){P.appendChild(kitCard());P.appendChild(btn('Annuler ce kit','sec',function(){if(confirm('Annuler le kit en cours ? Les articles pris ne sont PAS remis en stock.'))api({a:'annuler'}).then(function(){KIT=null;lastAdd=null;home()})}))}
  else if(CUR)fiche();
- else{var c=el('div','card');c.appendChild(el('h2',null,'Prêt à scanner'));c.appendChild(el('p','hint','Scanne un QR : une mallette, une boîte, un costume, un article.'));P.appendChild(c)}}
+ else{var c=el('div','card');c.appendChild(el('h2',null,'Prêt à scanner'));c.appendChild(el('p','hint','Scanne un QR : une mallette, une boîte, un costume, un article.'));P.appendChild(c);tourneeBox()}}
 function soinTxt(x,vide){return x?x.d+' par '+x.par+(x.note?' — '+x.note:''):vide}
 function soinBox(f){var b=el('div','card');b.appendChild(el('h2',null,'🔧 Entretien et test'));
  var e=el('p',null),t=el('p',null);b.appendChild(e);b.appendChild(t);
@@ -129,6 +129,12 @@ function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('inp
  c.appendChild(el('h2',null,'2. Chargé et parti'));c.appendChild(btn('🚚 Scanner ce qui part en prestation',null,function(){var v=need();if(v){BATCH={m:'sortie',l:v,items:[]};home()}}));
  c.appendChild(el('h2',null,'3. Déchargé au retour'));c.appendChild(el('p','hint','Posé en vrac, à ranger. Où ?'));c.appendChild(chips(function(l){BATCH={m:'decharge',l:l,items:[]};home()}));
  c.appendChild(el('h2',null,'4. Rangé à sa place'));c.appendChild(el('p','hint','Rangé définitivement dans :'));c.appendChild(chips(function(l){BATCH={m:'rentre',l:l,items:[]};home()}))}
+function tourneeBox(){if(!(ME&&ME.gestionnaire))return;var b=el('div','card');b.appendChild(el('h2',null,'🔎 Tournée de contrôle'));var out=el('div');
+ var go=btn('Proposer une tournée',null,function(){out.textContent='Chargement…';api({a:'tournee'}).then(function(x){out.textContent='';if(!x.ok){out.textContent=x.msg||'Indisponible';return}
+  var st=x.stat;if(st&&st.n)out.appendChild(el('p','hint','Bien rangé : '+st.bon+' sur '+st.n+' contrôles (60 jours)'));
+  x.items.forEach(function(o){var r=el('div','item');r.appendChild(el('span',null,o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,o.lieu+' · '+o.why));var d=el('div','chips');
+   [['✅ Bien rangé','1'],['❌ Mal rangé','0']].forEach(function(z){d.appendChild(btn(z[0],null,function(){api({a:'pointe',r:o.ref,o:z[1]}).then(function(y){if(y.ok){r.style.opacity='.5';d.remove();flash('✔ '+o.ref,true)}})}))});r.appendChild(d);out.appendChild(r)})}).catch(function(){out.textContent='Pas de réseau.'})});
+ b.appendChild(go);b.appendChild(out);P.appendChild(b)}
 function chips(fn){var d=el('div','chips');LIEUX.forEach(function(l){d.appendChild(btn(l,null,function(){fn(l)}))});return d}
 function rangement(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',null,'Ranger « '+KIT.nom+' »'));c.appendChild(el('p','hint','Choisis l’endroit où elle reste toute l’année :'));
  c.appendChild(chips(function(l){fin(l)}));var i=el('input');i.placeholder='Autre endroit… (ex. Chez Olivier)';c.appendChild(i);
