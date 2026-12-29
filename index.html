@@ -285,4 +285,26 @@ window.lieuPage=function(id){
  }).catch(function(){c.textContent='Pas de réseau.'})};
 })();
 </script>
-<script>(function(){var i=document.getElementById('mi'),b=document.getElementById('mb');function go(){var v=String(i.value).trim().toUpperCase().replace(/\s+/g,'');var m=v.match(/^([A-Z]{3})-?(\d{1,4})$/);if(!m){try{flash('Référence invalide (ex. COS-0036)',false)}catch(e){}return}var ref=m[1]+'-'+('0000'+m[2]).slice(-4);i.value='';i.blur();onCode('?ref='+ref)}b.onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()}})();</script><script>/*__vvlive*/(function(){var L0=null;function idle(){try{if(typeof BATCH!=='undefined'&&BATCH&&BATCH.items&&BATCH.items.length)return false;if(typeof KIT!=='undefined'&&KIT)return false;var a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return false}catch(e){}return true}function chk(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(L0===null){L0=t.length;return}if(t.length!==L0&&idle())location.reload()}).catch(function(){})}chk();setInterval(function(){if(document.visibilityState==='visible')chk()},60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setInterval(function(){try{if(document.visibilityState==='visible'&&typeof LQ!=='undefined'&&LQ&&window.lieuPage&&idle())window.lieuPage(LQ)}catch(e){}},20000)})();</script></body></html>
+<script>(function(){var i=document.getElementById('mi'),b=document.getElementById('mb');function go(){var v=String(i.value).trim().toUpperCase().replace(/\s+/g,'');var m=v.match(/^([A-Z]{3})-?(\d{1,4})$/);if(!m){try{flash('Référence invalide (ex. COS-0036)',false)}catch(e){}return}var ref=m[1]+'-'+('0000'+m[2]).slice(-4);i.value='';i.blur();onCode('?ref='+ref)}b.onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()}})();</script><script>/*__vvlive*/(function(){var L0=null;function idle(){try{if(typeof BATCH!=='undefined'&&BATCH&&BATCH.items&&BATCH.items.length)return false;if(typeof KIT!=='undefined'&&KIT)return false;var a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return false}catch(e){}return true}function chk(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(L0===null){L0=t.length;return}if(t.length!==L0&&idle())location.reload()}).catch(function(){})}chk();setInterval(function(){if(document.visibilityState==='visible')chk()},60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setInterval(function(){try{if(document.visibilityState==='visible'&&typeof LQ!=='undefined'&&LQ&&window.lieuPage&&idle())window.lieuPage(LQ)}catch(e){}},20000)})();</script><script>/*__vvhint*/(function(){
+var v=document.getElementById('v');if(!v||!v.parentNode)return;var box=v.parentNode;
+if(getComputedStyle(box).position==='static')box.style.position='relative';
+var hint=document.createElement('div');hint.style.cssText='position:absolute;left:8px;right:56px;top:8px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5';box.appendChild(hint);
+var tb=document.createElement('button');tb.textContent='\uD83D\uDD26';tb.style.cssText='position:absolute;right:8px;top:8px;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;z-index:6';box.appendChild(tb);
+var torch=false,hT=0,lastShow=0;
+function show(t){var n=Date.now();if(n-lastShow<6000)return;lastShow=n;hint.textContent=t;hint.style.opacity='1';clearTimeout(hT);hT=setTimeout(function(){hint.style.opacity='0'},2800)}
+function trk(){try{return window.stream&&stream.getVideoTracks()[0]}catch(e){return null}}
+tb.onclick=function(e){e.stopPropagation();var t=trk(),caps=t&&t.getCapabilities?t.getCapabilities():{};if(!t||!caps.torch){lastShow=0;show('Flash non disponible dans ce navigateur : utilise la lampe du Centre de contrôle.');return}torch=!torch;t.applyConstraints({advanced:[{torch:torch}]}).catch(function(){torch=false});tb.style.background=torch?'rgba(232,182,90,.9)':'rgba(0,0,0,.55)'};
+var ok=Date.now(),st=Date.now();
+var o=window.onCode;if(typeof o==='function'){window.onCode=function(t){ok=Date.now();return o(t)}}
+var cv=document.createElement('canvas');cv.width=96;cv.height=96;var cx=cv.getContext('2d',{willReadFrequently:true});
+setInterval(function(){try{if(!(window.stream&&stream.active)||v.readyState<2||!v.videoWidth){st=Date.now();return}
+var vw=v.videoWidth,vh=v.videoHeight,z=Math.min(vw,vh)*0.75;cx.drawImage(v,(vw-z)/2,(vh-z)/2,z,z,0,0,96,96);var d=cx.getImageData(0,0,96,96).data,sum=0,g=[],i;
+for(i=0;i<d.length;i+=4){var y=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];g.push(y);sum+=y}
+var mean=sum/g.length,gr=0;for(var r=0;r<95;r++)for(var c=0;c<95;c++){var a=g[r*96+c];gr+=Math.abs(a-g[r*96+c+1])+Math.abs(a-g[(r+1)*96+c])}gr/=9025;
+var idle=Date.now()-Math.max(ok,st);
+if(mean<55)show('Trop sombre : active le flash \uD83D\uDD26');
+else if(mean>215&&idle>2500)show('Reflet ou contre-jour : incline un peu l\u2019\u00E9tiquette');
+else if(idle>4500&&gr<9)show('Image floue : stabilise ou \u00E9loigne un peu');
+else if(idle>9000)show('Cadre le QR au centre, ou saisis la r\u00E9f\u00E9rence en dessous');
+}catch(e){}},700);
+})();</script></body></html>
