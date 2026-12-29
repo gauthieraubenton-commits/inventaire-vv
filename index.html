@@ -37,7 +37,7 @@ input{font-size:17px;padding:12px;border-radius:10px;border:1px solid #ccc;width
 <header><span style="cursor:pointer" onclick="if(confirm('Changer d’utilisateur ? Tu reviendras à la page de connexion.')){localStorage.removeItem('vvcode');localStorage.removeItem('vvmail');location.reload()}">Inventaire VV ⟲</span><small id="who"></small></header>
 <div id="cam"><video id="v" playsinline muted></video><div class="viser"></div>
 <div class="off" id="off"><div>Touche pour activer le scanner</div><button id="go" style="width:auto;padding:14px 24px">Activer la caméra</button></div></div>
-<div id="tabs"></div><div id="panel"></div><div id="flash"></div>
+<div id="man" style="display:flex;gap:6px;padding:6px 10px;background:#fffaf0"><input id="mi" placeholder="Saisir une référence (ex. COS-0036)" autocapitalize="characters" autocomplete="off" style="flex:1;padding:10px;border:1px solid #c9b79c;border-radius:8px;font-size:16px"><button id="mb" style="padding:10px 16px;border:0;border-radius:8px;background:#8B0A0F;color:#fff;font-size:16px">OK</button></div><div id="tabs"></div><div id="panel"></div><div id="flash"></div>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbwCIyI32D5AexDZPDFiNLVVP3o4kniizJ6qGyYYB62dISZieowuBQx79RtFoSMp5mXABw/exec';
@@ -285,4 +285,4 @@ window.lieuPage=function(id){
  }).catch(function(){c.textContent='Pas de réseau.'})};
 })();
 </script>
-</body></html>
+<script>(function(){var i=document.getElementById('mi'),b=document.getElementById('mb');function go(){var v=String(i.value).trim().toUpperCase().replace(/\s+/g,'');var m=v.match(/^([A-Z]{3})-?(\d{1,4})$/);if(!m){try{flash('Référence invalide (ex. COS-0036)',false)}catch(e){}return}var ref=m[1]+'-'+('0000'+m[2]).slice(-4);i.value='';i.blur();onCode('?ref='+ref)}b.onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()}})();</script></body></html>
