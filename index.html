@@ -150,7 +150,7 @@ function batchView(){
    var i=el('input');i.placeholder='Autre endroit… (ex. Chez Olivier)';c.appendChild(i);c.appendChild(btn('Valider cet endroit',null,function(){if(i.value.trim()){BATCH={m:'lieu',l:i.value.trim(),items:[]};home()}}))}
   P.appendChild(c);vueList(MODE==='lavage'?'away':'lieux');return}
  var c=el('div','card kit'),T={lavage:'🧺 Dépôt : ',retour:'↩ Retour du lavage → ',lieu:'📍 Vers : '}[BATCH.m]+BATCH.l;
- c.appendChild(el('h2',null,T));c.appendChild(el('div','ref',BATCH.items.length+' objet(s) scanné(s)'));
+ c.appendChild(el('h2',null,T));c.appendChild(el('div','ref',BATCH.items.length+' objet(s) scanné(s)'));if(BATCH.m==='lieu'){var dj=el('div','hint','Chargement des objets déjà rangés ici…'),bl=BATCH.l;c.appendChild(dj);api({a:'inv'}).then(function(r){var Z=(r.items||[]).filter(function(x){return x.l===bl});dj.textContent='Déjà rangé(s) ici : '+Z.length+(Z.length?' → '+Z.map(function(x){return x.r}).join(', '):'')}).catch(function(){dj.textContent=''})}
  if(!BATCH.items.length)c.appendChild(el('p','hint','Scanne maintenant les objets, un par un.'));
  BATCH.items.forEach(function(x){var r=el('div','item');r.appendChild(el('span',null,x.nom?x.nom+' ('+x.ref+')':x.ref));var b=el('button','x','✕');b.onclick=function(){BATCH.items=BATCH.items.filter(function(y){return y.ref!==x.ref});home()};r.appendChild(b);c.appendChild(r)});
  var t=null;if(BATCH.m==='lavage'){t=el('input');t.placeholder='Retour prévu (ex. 15/01), facultatif';t.value=BATCH.t||'';t.oninput=function(){BATCH.t=t.value};c.appendChild(t)}
