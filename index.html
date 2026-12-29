@@ -69,6 +69,7 @@ function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(e
  api({a:'prepa',v:v}).then(function(r){c.textContent='';if(!r.ok){c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint',r.msg||'Introuvable.'));c.appendChild(btn('Fermer','sec',closeRider));return}
  var p=r.presta;c.appendChild(el('h2',null,'📋 '+(p?p.vv:'Rider '+v)));
  if(p){c.appendChild(el('div','ref',p.c+' · '+p.d+' · '+p.v));if(p.t)c.appendChild(el('div','ref','Tél. '+p.t));if(p.l)c.appendChild(el('div','ref','Lieu : '+p.l))}
+ if(r.lignes.length){var pd=el('details');pd.appendChild(el('summary',null,'🧭 Parcours pour tout prendre (par emplacement)'));pd.appendChild(parcours(r.lignes,function(x){return x.l},function(x){return (x.nom||x.b)+' ('+x.r+')'+(x.q&&x.q!=='1'?' ×'+x.q:'')}));c.appendChild(pd)}
  if(!r.lignes.length)c.appendChild(el('p','hint','Aucune liste de matériel enregistrée pour ce rider.'));
  var lastC=null,lastK=null;
  r.lignes.forEach(function(x){
@@ -134,10 +135,12 @@ function prestaStart(c){c.appendChild(el('h2',null,'Prestation'));var dv=el('inp
  c.appendChild(el('h2',null,'2. Chargé et parti'));c.appendChild(btn('🚚 Scanner ce qui part en prestation',null,function(){var v=need();if(v){BATCH={m:'sortie',l:v,items:[]};loadPlan();home()}}));
  c.appendChild(el('h2',null,'3. Déchargé au retour'));c.appendChild(el('p','hint','Posé en vrac, à ranger. Où ?'));c.appendChild(chips(function(l){BATCH={m:'decharge',l:l,items:[]};home()}));
  c.appendChild(el('h2',null,'4. Rangé à sa place'));c.appendChild(el('p','hint','Rangé définitivement dans :'));c.appendChild(chips(function(l){BATCH={m:'rentre',l:l,items:[]};home()}))}
+function lieuRank(l){l=String(l||'');var i=LIEUX.indexOf(l);if(i>=0)return i;for(var k=0;k<LIEUX.length;k++){if(l.indexOf(LIEUX[k])===0||LIEUX[k].indexOf(l)===0&&l)return k}return 999}
+function parcours(list,getL,getT){var a=list.slice().sort(function(x,y){return lieuRank(getL(x))-lieuRank(getL(y))||String(getL(x)).localeCompare(String(getL(y)))});var box=el('div');var last=null,n=0;a.forEach(function(o){var l=getL(o)||'Lieu inconnu';if(l!==last){last=l;var h=el('h3',null,'📍 '+l);h.style.cssText='margin:12px 0 2px;color:#8B0A0F';box.appendChild(h)}n++;box.appendChild(el('div','item',n+'. '+getT(o)))});return box}
 function tourneeBox(){if(!(ME&&ME.gestionnaire))return;var b=el('div','card');b.appendChild(el('h2',null,'🔎 Tournée de contrôle'));var out=el('div');
  var go=btn('Proposer une tournée',null,function(){out.textContent='Chargement…';api({a:'tournee'}).then(function(x){out.textContent='';if(!x.ok){out.textContent=x.msg||'Indisponible';return}
   var st=x.stat;if(st&&st.n)out.appendChild(el('p','hint','Bien rangé : '+st.bon+' sur '+st.n+' contrôles (60 jours)'));
-  x.items.forEach(function(o){var r=el('div','item');r.appendChild(el('span',null,o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,o.lieu+' · '+o.why));var d=el('div','chips');
+  var srt=x.items.slice().sort(function(p,q){return lieuRank(p.lieu)-lieuRank(q.lieu)});if(srt.length)out.appendChild(el('p','hint','Parcours : '+srt.length+' étapes, dans l’ordre des lieux.'));var lastL=null,stp=0;srt.forEach(function(o){if(o.lieu!==lastL){lastL=o.lieu;var hh=el('h3',null,'📍 '+(o.lieu||'Lieu inconnu'));hh.style.cssText='margin:12px 0 2px;color:#8B0A0F';out.appendChild(hh)}stp++;var r=el('div','item');r.appendChild(el('span',null,stp+'. '+o.nom+' ('+o.ref+')'));r.appendChild(el('small',null,o.why));var d=el('div','chips');
    [['✅ Bien rangé','1'],['❌ Mal rangé','0']].forEach(function(z){d.appendChild(btn(z[0],null,function(){api({a:'pointe',r:o.ref,o:z[1]}).then(function(y){if(y.ok){r.style.opacity='.5';d.remove();flash('✔ '+o.ref,true)}})}))});r.appendChild(d);out.appendChild(r)})}).catch(function(){out.textContent='Pas de réseau.'})});
  b.appendChild(go);b.appendChild(out);P.appendChild(b)}
 function addView(){var c=el('div','card');c.appendChild(el('h2',null,'➕ Déposer des photos'));c.appendChild(el('p','hint','Photos de matériel à ajouter à l’inventaire (fond uni si possible). Elles sont réduites avant l’envoi.'));
