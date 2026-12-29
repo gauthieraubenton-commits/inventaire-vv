@@ -68,8 +68,17 @@ function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(e
  var p=r.presta;c.appendChild(el('h2',null,'📋 '+(p?p.vv:'Rider '+v)));
  if(p){c.appendChild(el('div','ref',p.c+' · '+p.d+' · '+p.v));if(p.t)c.appendChild(el('div','ref','Tél. '+p.t));if(p.l)c.appendChild(el('div','ref','Lieu : '+p.l))}
  if(!r.lignes.length)c.appendChild(el('p','hint','Aucune liste de matériel enregistrée pour ce rider.'));
- r.lignes.forEach(function(x){var row=el('div','item');var a=el('span',null,x.q+' × '+x.b);row.appendChild(a);
-  var b=el('b',null,x.ok?(x.r+' · '+(x.l||'lieu inconnu')+(x.e&&x.e!=='Bon'?' · '+x.e:'')):(x.r?x.r+' · introuvable':'pas encore dans l’inventaire'));if(!x.ok)b.style.color='#999';row.appendChild(b);c.appendChild(row)});
+ var lastC=null,lastK=null;
+ r.lignes.forEach(function(x){
+  if(x.c!==lastC){lastC=x.c;lastK=null;var h=el('h3',null,'👤 '+(x.c||'À répartir'));h.style.cssText='margin:14px 0 2px;color:#8B0A0F';c.appendChild(h)}
+  if(x.k!==lastK){lastK=x.k;var kh=el('div','ref','🧰 '+(x.k||'Sans kit'));kh.style.cssText='font-weight:600;margin:8px 0 2px';c.appendChild(kh)}
+  var row=el('div','item');row.style.cssText='display:block;border-bottom:1px solid #eee;padding:6px 0';
+  var t=el('div',null,x.q+' × '+x.b+(x.r?'  ('+x.r+')':''));t.style.fontWeight='600';row.appendChild(t);
+  var w=x.em||(x.ok?x.l:'');
+  var d=el('div','hint',(w?'📍 '+w:'📍 emplacement à renseigner')+(x.ok&&x.l&&x.em?' · '+x.l:'')+(x.e&&x.e!=='Bon'?' · ⚠ '+x.e:''));row.appendChild(d);
+  if(x.d){var m=el('div','hint','➜ à mettre dans : '+x.d);row.appendChild(m)}
+  if(!x.ok&&!x.em)t.style.color='#999';
+  c.appendChild(row)});
  c.appendChild(btn('Fermer','sec',closeRider))}).catch(function(){c.textContent='Pas de réseau.'})}
 function closeRider(){RD=null;history.replaceState(null,'',location.pathname);home()}
 
