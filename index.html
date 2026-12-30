@@ -44,6 +44,12 @@ button.gold{background:#8B0A0F!important;color:#fff!important}
 .step{display:flex;align-items:center;gap:10px;margin:22px 0 6px;font-size:18px;font-weight:700;color:#222}
 .step b{background:#8B0A0F;color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:15px}
 /* design v3 lois ux */
+@keyframes pulse{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+#flash{animation:pulse .28s cubic-bezier(.34,1.56,.64,1)}
+button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .15s}
+.card{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.card:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 header,header *{color:#fff0c8!important;text-shadow:0 1px 2px #0007}
 button{min-height:52px;padding:15px!important;transition:transform .08s,opacity .15s}
 button:active{transform:scale(.97);opacity:.85}
