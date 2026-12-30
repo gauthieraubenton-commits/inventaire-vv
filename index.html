@@ -57,6 +57,19 @@ button{min-height:52px;padding:15px!important;transition:transform .08s,opacity 
 button:active{transform:scale(.97);opacity:.85}
 button.gold{position:sticky;bottom:12px;z-index:5;box-shadow:0 6px 18px #4a0a0e40}
 #flash{font-size:19px!important;padding:18px 16px!important;font-weight:700}
+/* saison */
+body.sa #cam,body.sa #man{display:none!important}
+.sag{display:block}.sal{margin-bottom:12px}
+@media(min-width:900px){.sag{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}.sal{position:sticky;top:0;max-height:calc(100dvh - 150px);overflow:auto}}
+.sag .chips button{flex:0 1 auto;min-height:40px;padding:8px 12px!important;font-size:14px}
+.sag .chips button.on{background:#8B0A0F!important;color:#fff!important}
+.sad{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f0e6d8;cursor:pointer;font-size:15px}.sad input{width:20px;height:20px;margin:0;flex:none;padding:0}
+.sao{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.sac{background:#fff;border:2px solid #eadfcb;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.sac:hover{border-color:#C9962E}.sac.on{border-color:#176b2c;background:#f3faf4}.sac.no{opacity:.6}
+.sac img,.sac .vide{width:100%;height:130px;object-fit:contain;border-radius:10px;background:#faf6ee}
+.sac small{color:#666;font-size:13px;line-height:1.35}
+.sac button{min-height:38px;padding:7px 10px!important;font-size:14px;margin-top:auto}
 /* design v2 sunset */
 body{background:linear-gradient(180deg,#fff9ec 0%,#faf3e6 100%) fixed!important}
 header{background:linear-gradient(120deg,#3d0709 0%,#8B0A0F 55%,#C9962E 130%)!important;color:#ffe3a3!important;padding:14px 16px!important;box-shadow:0 2px 10px #8b0a0f33}
@@ -137,7 +150,7 @@ function kitCard(){var k=el('div','card kit');
  if(lastAdd){k.appendChild(btn('↩ Annuler le dernier ajout ('+lastAdd.nom+')','sec',function(){api({a:'retirer',r:lastAdd.ref}).then(function(x){if(x.ok){KIT=x.kit;lastAdd=null}home()})}))}
  k.appendChild(btn('✔ Terminé : ranger…','gold',rangement));
  return k}
-function home(){P.textContent='';tabs();
+function home(){P.textContent='';document.body.classList.toggle('sa',MODE==='saison'&&!KIT);tabs();
  if(MODE==='inv'||MODE==='hist'||(MODE!=='fiche'&&!KIT)){batchView();return}
 
  if(KIT){P.appendChild(kitCard());P.appendChild(btn('Annuler ce kit','sec',function(){if(confirm('Annuler le kit en cours ? Les articles pris ne sont PAS remis en stock.'))api({a:'annuler'}).then(function(){KIT=null;lastAdd=null;home()})}))}
@@ -155,12 +168,50 @@ function jaugeBox(f){var b=el('div','card');b.appendChild(el('h2',null,'État de
  function paint(){d.textContent='';for(var i=1;i<=5;i++){(function(i){var s=el('span',null,i<=n?'●':'○');s.style.color=i<=n?'#E8B65A':'#bbb';if(ME&&ME.gestionnaire)s.onclick=function(){var prev=n;n=i;paint();api({a:'jauge',r:f['Référence'],n:i}).then(function(x){if(x.ok){flash('✔ État '+i+'/5',true);f.jauge=i}else{n=prev;paint();flash(x.msg||'Erreur',false)}}).catch(function(){n=prev;paint()})};d.appendChild(s)})(i)}
   h.textContent=n?n+'/5 (1 = très abîmé, 5 = comme neuf)':'Pas encore évalué'+(ME&&ME.gestionnaire?' : touche un rond':'')}
  paint();b.appendChild(d);b.appendChild(h);if(f.scan)b.appendChild(el('p','hint','Dernier passage : '+f.scan.d+(f.scan.par?' par '+f.scan.par:'')));P.appendChild(b)}
+function usagesBox(f){if(!f.usages)return;var b=el('div','card');b.appendChild(el('h2',null,'Qui l’a utilisé'));var L=f.usages;
+ if(!L.length)b.appendChild(el('p','hint','Aucune sortie enregistrée.'));
+ function put(u){if(u.aucun){b.appendChild(el('p','hint','Pas utilisé pendant Noël 2026.'));return}
+  var r=el('div','item');r.style.gap='10px';r.appendChild(el('span',null,(u.t?u.d+' 2026':u.d)+' · '+u.n+(u.vv?' (VV '+u.vv+')':'')));var q=u.p||(u.par?'sorti par '+u.par:'');if(q){var s=el('b',null,q);s.style.textAlign='right';r.appendChild(s)}b.appendChild(r)}
+ L.slice(0,5).forEach(put);if(L.length>5){var m=btn('Tout voir ('+L.length+')','sec',function(){m.remove();L.slice(5).forEach(put)});b.appendChild(m)}
+ P.appendChild(b)}
+var SA=null,SP='',SI={},SF='tous',SQ='',SJ=Promise.resolve();
+function saisonView(){var g=el('div','sag'),l=el('div','card sal'),r=el('div');g.appendChild(l);g.appendChild(r);P.appendChild(g);
+ function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+ if(!SA){l.appendChild(el('p','hint','Chargement…'));Promise.all([api({a:'saison'}),api({a:'inv'})]).then(function(x){if(!x[0].ok||!x[1].ok){l.textContent=x[0].msg||x[1].msg||'Indisponible.';return}
+   SA={aff:x[0].aff,us:x[0].us,inv:x[1].items.filter(function(o){return !/^TST-/.test(o.r)})};if(MODE==='saison')home()}).catch(function(){l.textContent='Pas de réseau.'});return}
+ var noms=[];SA.aff.forEach(function(a){if(noms.indexOf(a.p)<0)noms.push(a.p)});noms.sort(function(a,b){return a.localeCompare(b,'fr')});
+ function dates(){return SA.aff.filter(function(a){return a.p===SP})}
+ function ids(){return dates().map(function(a){return a.i}).filter(function(i){return SI[i]})}
+ function gauche(){l.textContent='';l.appendChild(el('h2',null,'1. Qui ?'));var c=el('div','chips');noms.forEach(function(n){var b=el('button',n===SP?'on':null,n);b.onclick=function(){SP=n;SI={};dates().forEach(function(a){SI[a.i]=1});gauche();droite()};c.appendChild(b)});l.appendChild(c);
+  if(!SP)return;var h=el('h2',null,'2. Quelles dates ?');h.style.marginTop='18px';l.appendChild(h);l.appendChild(el('p','hint','Tout est coché : décoche les dates où ce matériel n’a pas servi.'));
+  dates().forEach(function(a){var d=el('label','sad'),k=el('input');k.type='checkbox';k.checked=!!SI[a.i];k.onchange=function(){if(k.checked)SI[a.i]=1;else delete SI[a.i];droite()};d.appendChild(k);d.appendChild(el('span',null,a.j+' · '+a.n+(a.o?' · '+a.o:'')));l.appendChild(d)})}
+ function us(ref){return SA.us.filter(function(u){return u[0]===ref})}
+ function envoi(ref,I,v){var pers=I[0]==='aucun'?'':SP;
+  SA.us=SA.us.filter(function(u){return u[0]!==ref||!(v?(I[0]==='aucun'||u[1]==='aucun'||(u[2]===pers&&I.indexOf(u[1])>=0)):(u[2]===pers&&I.indexOf(u[1])>=0))});
+  if(v)I.forEach(function(i){SA.us.push([ref,i,pers])});liste();
+  SJ=SJ.then(function(){return api({a:'usage',r:ref,i:I.join(','),p:pers,v:v?'1':'0'})}).then(function(x){if(!x.ok)throw x.msg||'Erreur'}).catch(function(e){flash((typeof e==='string'?e:'Pas de réseau')+' : non enregistré ('+ref+')',false);SA=null;if(MODE==='saison')home()})}
+ var box,fb;
+ function liste(){var q=norm(SQ).split(/\s+/).filter(Boolean),N={tous:0,reste:0,servi:0,non:0},I=ids();box.textContent='';
+  SA.inv.forEach(function(o){var U=us(o.r),st=!U.length?'reste':U[0][1]==='aucun'?'non':'servi';N.tous++;N[st]++;
+   if(SF!=='tous'&&SF!==st)return;var h=norm([o.r,o.n,o.c,o.l,o.t,o.g,o.u].join(' '));if(!q.every(function(w){return h.indexOf(w)>=0}))return;
+   var on=I.length&&I.every(function(i){return U.some(function(u){return u[1]===i&&u[2]===SP})}),c=el('div','sac'+(on?' on':st==='non'?' no':''));
+   var ph=invPhoto(o.ph);if(ph){var im=el('img');im.loading='lazy';im.src=ph;im.alt='';c.appendChild(im)}else c.appendChild(el('div','vide'));
+   c.appendChild(el('b',null,(on?'✔ ':'')+o.n));c.appendChild(el('small',null,o.r+(o.t?' · '+o.t:'')));
+   if(st==='servi'){var C={};U.forEach(function(u){C[u[2]]=(C[u[2]]||0)+1});c.appendChild(el('small','ok',Object.keys(C).map(function(p){return p+' ('+C[p]+' date'+(C[p]>1?'s':'')+')'}).join(', ')))}else if(st==='non')c.appendChild(el('small',null,'Pas utilisé'));
+   c.onclick=function(){if(!SP){flash('Choisis d’abord une personne',false);return}if(!I.length){flash('Coche au moins une date',false);return}envoi(o.r,I,!on)};
+   if(st!=='servi'){var b=btn(st==='non'?'Annuler « pas utilisé »':'Pas utilisé','sec',function(e){e.stopPropagation();envoi(o.r,['aucun'],st!=='non')});c.appendChild(b)}
+   box.appendChild(c)});
+  if(!box.firstChild)box.appendChild(el('p','hint','Rien ici.'));
+  fb.textContent='';[['tous','Tout'],['reste','À classer'],['servi','A servi'],['non','Pas utilisé']].forEach(function(f){var b=el('button',SF===f[0]?'on':null,f[1]+' ('+N[f[0]]+')');b.onclick=function(){SF=f[0];liste()};fb.appendChild(b)})}
+ function droite(){r.textContent='';var c=el('div','card');c.appendChild(el('h2',null,SP?'3. Quel matériel pour '+SP+' ?':'3. Quel matériel ?'));c.appendChild(el('p','hint',SP?'Clique sur chaque objet utilisé. C’est enregistré tout de suite ; reclique pour l’enlever.':'Choisis une personne à gauche, puis clique sur ce qu’elle a utilisé.'));
+  var q=el('input');q.type='search';q.placeholder='Rechercher (nom, référence, lieu…)';q.value=SQ;q.oninput=function(){SQ=q.value;liste()};c.appendChild(q);fb=el('div','chips');c.appendChild(fb);r.appendChild(c);box=el('div','sao');r.appendChild(box);liste()}
+ gauche();droite()}
 function prixBox(f){if(!(ME&&ME.gestion))return;var b=el('div','card');b.appendChild(el('h2',null,'Prix neuf et achat'));if(!f.pn&&!f.lien)b.appendChild(el('p','hint','Pas encore estimé.'));if(f.pn)b.appendChild(kv('Prix neuf',f.pn+' €'));if(f.per)b.appendChild(kv('Période d’achat',f.per));if(f.lien){var a=el('a',null,'Voir le produit');a.href=f.lien;a.target='_blank';a.rel='noopener';b.appendChild(a)}P.appendChild(b)}
 function estContenant(f){var r=String(f['Référence']||''),d=String(f['Désignation']||'');if(/^(COS|PER)-/.test(r))return false;if(/^(CAI|MAQ)-/.test(r))return true;return /pochette|housse|boîte|boite|caisse|\bsac\b|\bbac\b|trousse|mallette|valise|malle|\bkit\b/i.test(d)}
 function addC(a,f,b){if(estContenant(f))a.appendChild(b)}
 function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Désignation']));c.appendChild(el('div','ref',f['Référence']));
  ['Catégorie','État','Lieu actuel','Taille','Retour prévu'].forEach(function(k){if(f[k])c.appendChild(kv(k,f[k]))});if(f.conf)c.appendChild(kv('Confié à',f.conf));if(f.fab){var fb=kv('Conçu par',f.fab);fb.style.fontWeight='600';fb.style.color='#8B0A0F';c.appendChild(fb)}if(f.prop)c.appendChild(kv('Appartient à',f.prop));else if(f.prete)c.appendChild(kv('Origine','Matériel prêté'));
- (f.stock||[]).forEach(function(s){c.appendChild(kv('Stock – '+s.lieu,s.qte))});P.appendChild(c);if(ME.invite){P.appendChild(el('p','hint','Mode invité : consultation de l’étiquette seulement.'));return}if(f.soin)soinBox(f);jaugeBox(f);prixBox(f);
+ (f.stock||[]).forEach(function(s){c.appendChild(kv('Stock – '+s.lieu,s.qte))});P.appendChild(c);if(ME.invite){P.appendChild(el('p','hint','Mode invité : consultation de l’étiquette seulement.'));return}usagesBox(f);if(f.soin)soinBox(f);jaugeBox(f);prixBox(f);
  if(!ME.gestionnaire){P.appendChild(el('p','hint','Consultation seule.'));return}
  var a=el('div','card');
  addC(a,f,btn('📦 Remplir cette boîte (scanner des articles dedans)',null,function(){api({a:'ouvrir',r:f['Référence']}).then(function(x){if(x.ok){KIT=x.kit;lastAdd=null;CUR=null;home()}})}));
@@ -224,10 +275,11 @@ function lavage(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',
  c.appendChild(btn('Retour','sec',function(){home()}));P.appendChild(c)}
 
 function depannage(){if(!confirm('Envoyer une demande de dépannage à Gauthier ?'))return;api({a:'depannage'}).then(function(x){if(!x.ok){flash(x.msg||'Erreur',false);return}flash('✔ Demande envoyée',true);var n=0,t=setInterval(function(){n++;if(n>40){clearInterval(t);return}api({a:'hist'}).then(function(h){if(h.ok){clearInterval(t);api({a:'login'}).then(function(r){if(r.ok){ME=r;flash('Accès admin accordé (1 h)',true);start()}})}})},8000)}).catch(function(){flash('Pas de réseau',false)})}
-function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['acc','👥 Accès'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(ME&&ME.invite)return x[0]==='fiche';if(ME&&ME.niveau===0)return x[0]==='fiche';if(ME&&!ME.gestionnaire&&['lavage','presta','lieu'].indexOf(x[0])>=0)return false;if(x[0]==='acc')return ME&&ME.admin;if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.title=(HELP[x[0]]||'');b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)});var th=$('thelp');if(!th){th=el('div');th.id='thelp';t.parentNode.insertBefore(th,t.nextSibling)}th.textContent=HELP[MODE]||''}
-var HELP={fiche:'Scanne un QR : tu vois la fiche, son état et son emplacement.',lavage:'Choisis où ça part, scanne tout, puis valide un seul envoi (ou retour de lavage).',presta:'Suis les 4 étapes d’une prestation : prêt à charger, parti, déchargé, rangé.',lieu:'Choisis un emplacement, scanne les caisses qui y sont, puis valide.',inv:'Cherche un article ou fais un inventaire d’un lieu.',add:'Envoie jusqu’à 10 photos avec une description pour de nouveaux articles.',hist:'Les derniers mouvements. Touche une ligne pour l’annuler.',acc:'Crée un accès pour une personne en renfort : son code part par e-mail.',dep:'Outils d’administration.'};
+function tabs(){var t=$('tabs');t.textContent='';[['fiche','🔍 Scanner'],['lavage','🧺 Lavage'],['presta','🚚 Prestation'],['lieu','📍 Lieux'],['inv','📦 Matériel'],['add','➕ Ajouter'],['acc','👥 Accès'],['saison','🎄 Noël 2026'],['hist','🕘 Historique'],['dep','🆘 Dépannage']].filter(function(x){if(ME&&ME.invite)return x[0]==='fiche';if(ME&&ME.niveau===0)return x[0]==='fiche';if(ME&&!ME.gestionnaire&&['lavage','presta','lieu'].indexOf(x[0])>=0)return false;if(x[0]==='acc')return ME&&ME.admin;if(x[0]==='dep')return ME&&!ME.admin;return (x[0]!=='hist'&&x[0]!=='add'&&x[0]!=='saison')||(ME&&ME.gestion)}).forEach(function(x){var b=el('button',MODE===x[0]?'on':null,x[1]);b.title=(HELP[x[0]]||'');b.onclick=function(){if(x[0]==='dep'){depannage();return}if(x[0]==='inv'){if(MODE!=='inv')PM=MODE}else if(!(MODE==='inv'&&x[0]===PM)){BATCH=null;CUR=null}MODE=x[0];INV=null;home()};t.appendChild(b)});var th=$('thelp');if(!th){th=el('div');th.id='thelp';t.parentNode.insertBefore(th,t.nextSibling)}th.textContent=HELP[MODE]||''}
+var HELP={fiche:'Scanne un QR : tu vois la fiche, son état et son emplacement.',lavage:'Choisis où ça part, scanne tout, puis valide un seul envoi (ou retour de lavage).',presta:'Suis les 4 étapes d’une prestation : prêt à charger, parti, déchargé, rangé.',lieu:'Choisis un emplacement, scanne les caisses qui y sont, puis valide.',inv:'Cherche un article ou fais un inventaire d’un lieu.',add:'Envoie jusqu’à 10 photos avec une description pour de nouveaux articles.',saison:'Indique quel matériel a servi, par qui et pour quelle prestation. Plus pratique sur ordinateur.',hist:'Les derniers mouvements. Touche une ligne pour l’annuler.',acc:'Crée un accès pour une personne en renfort : son code part par e-mail.',dep:'Outils d’administration.'};
 function batchView(){
  if(MODE==='hist'){histView();return}
+ if(MODE==='saison'){saisonView();return}
  if(MODE==='inv'){invView();return}
  if(MODE==='add'){addView();return}
  if(MODE==='acc'){accView();return}
