@@ -121,7 +121,8 @@ function login(){P.textContent='';var c=el('div','card');c.appendChild(el('h2',n
 function start(){$('who').textContent=ME.nom+' · '+(ME.role||(ME.gestionnaire?'gestion':'lecture'));
  if(ME.invite){KIT=null;go0();return}api({a:'kit'}).then(function(r){KIT=r.kit||null;go0()}).catch(go0)}
 var LQ=new URLSearchParams(location.search).get('lieu');
-function go0(){if(RD)rider(RD);else if(LQ){try{lieuPage(LQ)}catch(e){home()}}else home()}
+var RQ=new URLSearchParams(location.search).get('ref');
+function go0(){if(RD)rider(RD);else if(RQ){var q=RQ;RQ=null;history.replaceState(null,'',location.pathname);home();onCode('?ref='+q)}else if(LQ){try{lieuPage(LQ)}catch(e){home()}}else home()}
 var RD=new URLSearchParams(location.search).get('rider');
 function rider(v){P.textContent='';tabs();var c=el('div','card');c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint','Chargement…'));P.appendChild(c);
  api({a:'prepa',v:v}).then(function(r){c.textContent='';if(!r.ok){c.appendChild(el('h2',null,'📋 Préparation du rider'));c.appendChild(el('p','hint',r.msg||'Introuvable.'));c.appendChild(btn('Fermer','sec',closeRider));return}
@@ -258,7 +259,7 @@ function prixBox(f){if(!(ME&&ME.gestion))return;var b=el('div','card');b.appendC
 function estContenant(f){var r=String(f['Référence']||''),d=String(f['Désignation']||'');if(/^(COS|PER)-/.test(r))return false;if(/^(CAI|MAQ)-/.test(r))return true;return /pochette|housse|boîte|boite|caisse|\bsac\b|\bbac\b|trousse|mallette|valise|malle|\bkit\b/i.test(d)}
 function addC(a,f,b){if(estContenant(f))a.appendChild(b)}
 function fiche(){var f=CUR,c=el('div','card');c.appendChild(el('h2',null,f['Désignation']));c.appendChild(el('div','ref',f['Référence']));
- ['Catégorie','État','Lieu actuel','Taille','Retour prévu'].forEach(function(k){if(f[k])c.appendChild(kv(k,f[k]))});if(f.conf)c.appendChild(kv('Confié à',f.conf));if(f.fab){var fb=kv('Conçu par',f.fab);fb.style.fontWeight='600';fb.style.color='#8B0A0F';c.appendChild(fb)}if(f.prop)c.appendChild(kv('Appartient à',f.prop));else if(f.prete)c.appendChild(kv('Origine','Matériel prêté'));
+ ['Catégorie','État','Lieu actuel','Taille','Retour prévu'].forEach(function(k){if(f[k])c.appendChild(kv(k,f[k]))});if(f.cont){c.appendChild(el('b',null,'Contenu'));String(f.cont).split(/\s;\s|\.\s+(?=[A-ZÀ-Ý])/).forEach(function(t){var l=el('div',null,'· '+t);l.style.padding='2px 0';c.appendChild(l)})}if(f.notes)c.appendChild(el('p','hint',f.notes));if(f.conf)c.appendChild(kv('Confié à',f.conf));if(f.fab){var fb=kv('Conçu par',f.fab);fb.style.fontWeight='600';fb.style.color='#8B0A0F';c.appendChild(fb)}if(f.prop)c.appendChild(kv('Appartient à',f.prop));else if(f.prete)c.appendChild(kv('Origine','Matériel prêté'));
  (f.stock||[]).forEach(function(s){c.appendChild(kv('Stock – '+s.lieu,s.qte))});P.appendChild(c);if(ME.invite){P.appendChild(el('p','hint','Mode invité : consultation de l’étiquette seulement.'));return}usagesBox(f);if(f.soin)soinBox(f);jaugeBox(f);prixBox(f);if(ME.niveau!==0)P.appendChild(btn('🏷️ Étiquette déchirée ou perdue','sec',function(){ETQ={q:'',o:{r:f['Référence'],n:f['Désignation'],l:f['Lieu actuel'],t:f['Taille']}};home()}));
  if(!ME.gestionnaire){P.appendChild(el('p','hint','Consultation seule.'));return}
  var a=el('div','card');
